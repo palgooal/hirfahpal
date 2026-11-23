@@ -1,3 +1,5 @@
+import { addressLocations } from './storefront-address-location-fields.js';
+
 const $ = window.jQuery;
 
 if ($) {
@@ -69,7 +71,12 @@ if ($) {
             $('#newAddressForm').toggleClass('hidden', $(this).val() !== 'new');
         });
 
+        // UAT-07: the new address's city follows its governorate (the same module as the address book).
+        addressLocations(document.getElementById('newAddressForm'));
+
         $('.address-card').on('click keydown', function (event) {
+            // UAT-07: the "complete the address" link inside an incomplete saved address keeps its own navigation.
+            if ($(event.target).closest('a').length) return;
             if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
             event.preventDefault();
 

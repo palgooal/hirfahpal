@@ -18,6 +18,7 @@ use App\Models\VendorOrder;
 use App\Support\Storefront\CustomerFavoriteJson;
 use App\Support\Storefront\CustomerOrderJson;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\InteractsWithStorefront;
 use Tests\TestCase;
 
 /**
@@ -28,7 +29,7 @@ use Tests\TestCase;
  */
 class CustomerJsonExposureTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithStorefront, RefreshDatabase;
 
     /** Values planted in the internal records; none may appear in any customer JSON. */
     private const SECRETS = ['INT-SKU-7731', 'Internal street 9', 'STORE-REJECTION-NOTE', 'VO-REJECTION-NOTE', 'GATEWAY-X',
@@ -101,7 +102,7 @@ class CustomerJsonExposureTest extends TestCase
 
         // Alice's order, through the real checkout.
         $address = CustomerAddress::query()->create(['customer_id' => $this->alice->id, 'label' => 'home', 'recipient_name' => 'Alice',
-            'phone' => '0590000001', 'address_line' => 'Alice street 1']);
+            'phone' => '0590000001', 'address_line' => 'Alice street 1'] + $this->storefrontLocation());
         $cart = Cart::query()->create(['customer_id' => $this->alice->id, 'status' => 'active']);
         CartItem::query()->create(['cart_id' => $cart->id, 'product_id' => $this->product->id, 'quantity' => 2, 'unit_price' => 25]);
         $this->checkoutResponse = $this->actingAs($this->alice, 'customer')

@@ -9,13 +9,17 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\VendorOrder;
+use App\Support\Locations\LocationPair;
 use App\Support\Orders\DeliveryAddress;
 use App\Support\Storefront\CartAvailability;
 use App\Support\Storefront\CustomerOrderJson;
+use App\Support\Storefront\DeliveryAddressRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
@@ -28,29 +32,47 @@ class CheckoutController extends Controller
                 'customer_address_id' => is_string($choice) && ctype_digit($choice) ? (int) $choice : null,
             ]);
         }
-        $data = $request->validate([
+        // UAT-07: a new address needs the recipient, phone, governorate, city and street, with an active city of the
+        // active governorate (LocationPair), as in the address book.
+        $newAddress = $request->input('addressChoice') === 'new';
+        $addressField = $newAddress ? 'required' : 'nullable';
+        $data = Validator::make($request->all(), [
             'customer_address_id' => ['nullable', 'integer', 'exists:customer_addresses,id'],
             'payment_method' => ['required', 'in:online,cod'],
             'delivery_fees' => ['array'],
             'delivery_fees.*' => ['numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'recipient_name' => [$request->input('addressChoice') === 'new' ? 'required' : 'nullable', 'string', 'max:255'],
-            'phone' => [$request->input('addressChoice') === 'new' ? 'required' : 'nullable', 'string', 'max:32'],
+            'recipient_name' => [$addressField, 'string', 'max:255'],
+            'phone' => [$addressField, 'string', 'max:32'],
             'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
-            'address_line' => [$request->input('addressChoice') === 'new' ? 'required' : 'nullable', 'string', 'max:500'],
-        ]);
+            'city_id' => ['nullable', 'integer', 'exists:cities,id'],
+            'address_line' => [$addressField, 'string', 'max:500'],
+        ], DeliveryAddressRules::MESSAGES)->after(function ($validator) use ($newAddress, $request): void {
+            if (! $newAddress) {
+                return;
+            }
+            // What is chosen first (LocationPair), then each missing value as required, as in the address book.
+            $pair = [LocationPair::GOVERNORATE => $request->input(LocationPair::GOVERNORATE), LocationPair::CITY => $request->input(LocationPair::CITY)];
+            LocationPair::validate($validator, $pair, null, null, DeliveryAddressRules::LOCATION_MESSAGES);
+            foreach ($pair as $field => $value) {
+                if (($value === null || $value === '') && ! $validator->errors()->has($field)) {
+                    $validator->errors()->add($field, DeliveryAddressRules::MESSAGES["{$field}.required"]);
+                }
+            }
+        })->validate();
 
-        if (! $request->expectsJson() && $request->input('addressChoice') !== 'new') {
+        if (! $request->expectsJson() && ! $newAddress) {
             $request->validate(['customer_address_id' => ['required']]);
         }
 
         $customer = $request->user('customer');
         if (! empty($data['customer_address_id'])) {
-            abort_unless(
-                $customer->addresses()->whereKey($data['customer_address_id'])->exists(),
-                403,
-                'The selected address does not belong to this customer.'
-            );
+            $savedAddress = $customer->addresses()->with(['governorate', 'city'])->find($data['customer_address_id']);
+            abort_unless($savedAddress, 403, 'The selected address does not belong to this customer.');
+            // UAT-07: an incomplete saved address is refused here (and again under lock below), for the form and JSON alike.
+            if (! $savedAddress->isCompleteForDelivery()) {
+                throw ValidationException::withMessages(['customer_address_id' => DeliveryAddressRules::INCOMPLETE_SAVED_ADDRESS]);
+            }
         }
 
         $cart = $this->checkoutCart($request, $customer->id);
@@ -85,7 +107,7 @@ class CheckoutController extends Controller
             if ($request->input('addressChoice') === 'new') {
                 $deliveryAddress = $customer->addresses()->create([
                     'label' => 'عنوان الطلب', 'recipient_name' => $data['recipient_name'], 'phone' => $data['phone'],
-                    'governorate_id' => $data['governorate_id'] ?? null, 'address_line' => $data['address_line'],
+                    'governorate_id' => $data['governorate_id'], 'city_id' => $data['city_id'], 'address_line' => $data['address_line'],
                 ]);
                 $data['customer_address_id'] = $deliveryAddress->id;
             } elseif (! empty($data['customer_address_id'])) {
@@ -96,6 +118,12 @@ class CheckoutController extends Controller
                     ->first();
 
                 abort_unless($deliveryAddress, 403, 'The selected address does not belong to this customer.');
+
+                // UAT-07: checked again on the locked row (an edit may have landed after the first check); the whole
+                // transaction is rolled back and the customer sees the same message.
+                if (! $deliveryAddress->load(['governorate', 'city'])->isCompleteForDelivery()) {
+                    throw ValidationException::withMessages(['customer_address_id' => DeliveryAddressRules::INCOMPLETE_SAVED_ADDRESS]);
+                }
             }
 
             $deliveryColumns = $deliveryAddress

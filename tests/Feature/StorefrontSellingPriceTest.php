@@ -10,6 +10,7 @@ use App\Models\Vendor;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\InteractsWithStorefront;
 use Tests\TestCase;
 
 /**
@@ -20,7 +21,7 @@ use Tests\TestCase;
  */
 class StorefrontSellingPriceTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithStorefront, RefreshDatabase;
 
     private Vendor $vendor;
 
@@ -184,7 +185,7 @@ class StorefrontSellingPriceTest extends TestCase
         $customer = Customer::factory()->create();
         $cart = $customer->carts()->create(['status' => 'active']);
         $cart->items()->create(['product_id' => $discounted->id, 'quantity' => 2, 'unit_price' => 1]);
-        $address = $customer->addresses()->create(['label' => 'Home', 'recipient_name' => 'Recipient', 'phone' => '0500000000', 'address_line' => 'Street']);
+        $address = $customer->addresses()->create(['label' => 'Home', 'recipient_name' => 'Recipient', 'phone' => '0500000000', 'address_line' => 'Street'] + $this->storefrontLocation());
 
         $this->actingAs($customer, 'customer')->post(route('customer.checkout.store'), ['paymentMethod' => 'cod',
             'addressChoice' => (string) $address->id])->assertRedirect(route('customer.dashboard'));

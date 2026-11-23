@@ -9,11 +9,12 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\Vendor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\InteractsWithStorefront;
 use Tests\TestCase;
 
 class DynamicStorefrontPagesTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithStorefront, RefreshDatabase;
 
     public function test_catalog_categories_and_product_pages_render_database_records(): void
     {
@@ -93,7 +94,7 @@ class DynamicStorefrontPagesTest extends TestCase
         $customer = Customer::factory()->create();
         $product = $this->product();
         $customer->favorites()->create(['product_id' => $product->id]);
-        $customer->addresses()->create(['label' => 'My address', 'recipient_name' => 'My recipient', 'phone' => '0500000000', 'address_line' => 'My street']);
+        $customer->addresses()->create(['label' => 'My address', 'recipient_name' => 'My recipient', 'phone' => '0500000000', 'address_line' => 'My street'] + $this->storefrontLocation());
         $this->actingAs($customer, 'customer')->get(route('customer.dashboard'))->assertOk()->assertSee($customer->name)->assertDontSee('HF-2026-0814');
         $this->get(route('customer.favorites'))->assertOk()->assertSee('Real product')->assertSee('favorite-remove-');
         $this->get(route('customer.addresses'))->assertOk()->assertSee('My street')->assertSee('My recipient')->assertDontSee('ليان خليل');
@@ -106,7 +107,7 @@ class DynamicStorefrontPagesTest extends TestCase
         $product = $this->product();
         $cart = $customer->carts()->create(['status' => 'active']);
         $cart->items()->create(['product_id' => $product->id, 'quantity' => 2, 'unit_price' => 1]);
-        $address = $customer->addresses()->create(['label' => 'My address', 'recipient_name' => 'My recipient', 'phone' => '0500000000', 'address_line' => 'My street']);
+        $address = $customer->addresses()->create(['label' => 'My address', 'recipient_name' => 'My recipient', 'phone' => '0500000000', 'address_line' => 'My street'] + $this->storefrontLocation());
         $this->actingAs($customer, 'customer')->get(route('customer.checkout.show'))->assertOk()->assertSee('Real product')->assertSee('My street')->assertSee('50.00 ILS');
         $this->post(route('customer.checkout.store'), ['paymentMethod' => 'cod', 'addressChoice' => (string) $address->id,
             'delivery_fees' => [$product->vendor_id => 9999]])->assertRedirect(route('customer.dashboard'));

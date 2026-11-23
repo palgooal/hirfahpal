@@ -81,17 +81,17 @@ class OrderDeliveryAddressSnapshotTest extends TestCase
 
         $this->post(route('customer.checkout.store'), [
             'addressChoice' => 'new', 'paymentMethod' => 'cod', 'recipient_name' => 'Recipient', 'phone' => '0500000000',
-            'governorate_id' => $this->governorate->id, 'address_line' => 'New real street',
+            'governorate_id' => $this->governorate->id, 'city_id' => $this->city->id, 'address_line' => 'New real street',
         ])->assertRedirect(route('customer.dashboard'));
 
         $order = Order::query()->sole();
         $this->assertSame('checkout', $order->delivery_address_source);
-        $this->assertSame(CustomerAddress::query()->sole()->id, $order->customer_address_id);
+        $saved = CustomerAddress::query()->sole();
+        $this->assertSame($saved->id, $order->customer_address_id);
+        $this->assertSame([$this->governorate->id, $this->city->id], [$saved->governorate_id, $saved->city_id], 'UAT-07: the saved address holds the city.');
         $address = $order->deliveryAddress();
-        $this->assertSame(['Recipient', '0500000000', $this->governorate->id, 'الخليل', 'New real street'],
-            [$address->recipientName, $address->phone, $address->governorateId, $address->governorateName, $address->addressLine]);
-        $this->assertNull($address->cityId, 'The new-address form has no city (unchanged).');
-        $this->assertNull($address->cityName);
+        $this->assertSame(['Recipient', '0500000000', $this->governorate->id, 'الخليل', $this->city->id, 'دورا', 'New real street'],
+            [$address->recipientName, $address->phone, $address->governorateId, $address->governorateName, $address->cityId, $address->cityName, $address->addressLine]);
     }
 
     public function test_a_json_checkout_without_an_address_keeps_working_and_is_marked_none(): void

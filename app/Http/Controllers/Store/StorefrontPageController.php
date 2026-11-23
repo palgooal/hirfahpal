@@ -98,7 +98,12 @@ class StorefrontPageController extends Controller
 
         return view('pages.checkout', $data + [
             'addresses' => $request->user('customer')->addresses()->with(['city', 'governorate'])->orderByDesc('is_default')->orderBy('id')->get(),
-            'governorates' => Governorate::query()->where('status', 'active')->orderBy('name')->get(),
+            // UAT-07: the new address's city follows its governorate, as in the address book (active cities only).
+            'governorates' => Governorate::query()
+                ->where('status', 'active')
+                ->with(['cities' => fn ($query) => $query->where('status', 'active')->orderBy('name')])
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 

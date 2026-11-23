@@ -4,16 +4,25 @@ namespace App\Http\Requests\Customer;
 
 use App\Models\CustomerAddress;
 use App\Support\Locations\LocationPair;
+use App\Support\Storefront\DeliveryAddressRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
 class StoreCustomerAddressRequest extends FormRequest
 {
+    /** Another customer's address is refused (403) before any validation, so nothing about it is ever reported. */
     public function authorize(): bool
     {
-        return $this->user('customer') !== null;
+        $customer = $this->user('customer');
+        $address = $this->address();
+
+        return $customer !== null && ($address === null || (int) $address->customer_id === (int) $customer->id);
     }
 
+    /**
+     * UAT-07: the recipient, phone, governorate, city and street are required. The governorate and the city are
+     * required on the pair the address will hold (after()): an update may omit them to keep the stored values.
+     */
     public function rules(): array
     {
         return [
@@ -30,23 +39,43 @@ class StoreCustomerAddressRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return DeliveryAddressRules::MESSAGES;
+    }
+
     /**
-     * The pair the address will hold follows Governorate → City: a new address has no stored pair, an update keeps the
-     * stored values of omitted fields. Another customer's address is never read here; the controller refuses it (403).
+     * The pair the address will hold (an omitted field keeps its stored value) must be complete and valid now: an active
+     * governorate and an active city of it (Governorate → City). UAT-07: a stored pair is checked like a new one, so a
+     * legacy address (no city, an inactive or mismatched pair) is completed on its next save; it is never changed
+     * otherwise. LocationPair reports what is chosen first, then each missing value is reported as required.
      */
     public function after(): array
     {
         return [
             function (Validator $validator): void {
-                $address = $this->route('address');
-                $address = $address instanceof CustomerAddress ? $address : null;
+                $address = $this->address();
+                $pair = [
+                    LocationPair::GOVERNORATE => LocationPair::effective($this->all(), LocationPair::GOVERNORATE, $address?->governorate_id),
+                    LocationPair::CITY => LocationPair::effective($this->all(), LocationPair::CITY, $address?->city_id),
+                ];
 
-                if ($address !== null && (int) $address->customer_id !== (int) $this->user('customer')->id) {
-                    return;
+                LocationPair::validate($validator, $pair, null, null, DeliveryAddressRules::LOCATION_MESSAGES);
+
+                foreach ($pair as $field => $value) {
+                    if (($value === null || $value === '') && ! $validator->errors()->has($field)) {
+                        $validator->errors()->add($field, DeliveryAddressRules::MESSAGES["{$field}.required"]);
+                    }
                 }
-
-                LocationPair::validate($validator, $this->all(), $address?->governorate_id, $address?->city_id);
             },
         ];
+    }
+
+    private function address(): ?CustomerAddress
+    {
+        $address = $this->route('address');
+
+        return $address instanceof CustomerAddress ? $address : null;
     }
 }

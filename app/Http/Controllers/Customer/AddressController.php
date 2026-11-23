@@ -21,6 +21,8 @@ class AddressController extends Controller
 
         return view('pages.customer-addresses', [
             'editingAddress' => $editingAddress,
+            // UAT-07: opened from the checkout to complete an address; saving goes back to the checkout.
+            'returnToCheckout' => $request->query('return') === 'checkout',
             'addresses' => $request->user('customer')
                 ->addresses()
                 ->with(['governorate', 'city'])
@@ -49,7 +51,7 @@ class AddressController extends Controller
             return $customer->addresses()->create($data);
         });
 
-        return BrowserResponse::saved($request, $address->load(['governorate', 'city']), 201, 'customer.addresses');
+        return BrowserResponse::saved($request, $address->load(['governorate', 'city']), 201, $this->savedRoute($request));
     }
 
     public function update(StoreCustomerAddressRequest $request, CustomerAddress $address): JsonResponse|RedirectResponse
@@ -66,7 +68,13 @@ class AddressController extends Controller
             $address->update($data);
         });
 
-        return BrowserResponse::saved($request, $address->fresh(['governorate', 'city']), 200, 'customer.addresses');
+        return BrowserResponse::saved($request, $address->fresh(['governorate', 'city']), 200, $this->savedRoute($request));
+    }
+
+    /** UAT-07: back to the checkout when the form was opened from it (a fixed route name, never a URL from the request). */
+    private function savedRoute(Request $request): string
+    {
+        return $request->input('return_to') === 'checkout' ? 'customer.checkout.show' : 'customer.addresses';
     }
 
     public function destroy(Request $request, CustomerAddress $address): JsonResponse|RedirectResponse

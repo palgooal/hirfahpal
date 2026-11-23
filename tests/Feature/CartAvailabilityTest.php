@@ -15,6 +15,7 @@ use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Concerns\InteractsWithStorefront;
 use Tests\TestCase;
 
 /**
@@ -26,7 +27,7 @@ use Tests\TestCase;
  */
 class CartAvailabilityTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithStorefront, RefreshDatabase;
 
     private Category $category;
 
@@ -115,7 +116,7 @@ class CartAvailabilityTest extends TestCase
         $jar = $this->product('jar', ['stock_quantity' => 5]);
         $this->cartWith([[$jar, 3]]);
         Product::query()->whereKey($jar->id)->update(['stock_quantity' => 2]);
-        $address = $this->customer->addresses()->create(['label' => 'Home', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'Street']);
+        $address = $this->customer->addresses()->create(['label' => 'Home', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'Street'] + $this->storefrontLocation());
         $this->actingAs($this->customer, 'customer');
 
         $this->get(route('customer.checkout.show'))->assertRedirect(route('cart'))->assertSessionHasErrors(['cart' => CartAvailability::CHECKOUT_BLOCKED]);
@@ -130,7 +131,7 @@ class CartAvailabilityTest extends TestCase
     {
         $jar = $this->product('jar', ['stock_quantity' => 5]);
         $this->cartWith([[$jar, 3]]);
-        $address = $this->customer->addresses()->create(['label' => 'Home', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'Street']);
+        $address = $this->customer->addresses()->create(['label' => 'Home', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'Street'] + $this->storefrontLocation());
 
         // Valid at the first check; the stock drops just before the checkout's transaction, as a concurrent order would.
         $changed = false;
@@ -173,7 +174,7 @@ class CartAvailabilityTest extends TestCase
         $jar = $this->product('jar', ['stock_quantity' => 3]);
         $this->cartWith([[$jar, 1]]);
         $item = CartItem::query()->sole();
-        $address = $this->customer->addresses()->create(['label' => 'Home', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'Street']);
+        $address = $this->customer->addresses()->create(['label' => 'Home', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'Street'] + $this->storefrontLocation());
         $this->actingAs($this->customer, 'customer');
 
         $this->patchJson(route('customer.cart.items.update', $item), ['quantity' => 9])->assertStatus(422)->assertJsonPath('message', 'Requested quantity is not available.');
@@ -205,7 +206,7 @@ class CartAvailabilityTest extends TestCase
     {
         $jar = $this->product('jar', ['price' => 45, 'compare_at_price' => 39.90, 'stock_quantity' => 5]);
         $this->cartWith([[$jar, 2]]);
-        $address = $this->customer->addresses()->create(['label' => 'Home', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'Street']);
+        $address = $this->customer->addresses()->create(['label' => 'Home', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'Street'] + $this->storefrontLocation());
 
         $this->actingAs($this->customer, 'customer')->post(route('customer.checkout.store'), ['paymentMethod' => 'cod', 'addressChoice' => (string) $address->id])
             ->assertRedirect(route('customer.dashboard'));

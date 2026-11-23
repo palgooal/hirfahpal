@@ -150,19 +150,37 @@ class CustomerBackendTest extends TestCase
 
         $this->storeAddress($customer, ['governorate_id' => $ramallah->id, 'city_id' => $ramallahCity->id])->assertCreated()
             ->assertJsonPath('governorate_id', $ramallah->id)->assertJsonPath('city_id', $ramallahCity->id);
-        $this->storeAddress($customer, ['governorate_id' => $ramallah->id])->assertCreated()->assertJsonPath('city_id', null);
-        $this->storeAddress($customer, [])->assertCreated()->assertJsonPath('governorate_id', null);
 
+        // UAT-07: the governorate and the city are both required.
+        $this->storeAddress($customer, ['governorate_id' => $ramallah->id])->assertUnprocessable()
+            ->assertJsonValidationErrors(['city_id' => 'اختر المدينة / البلدة.'])->assertJsonMissingValidationErrors('governorate_id');
+        $this->storeAddress($customer, [])->assertUnprocessable()
+            ->assertJsonValidationErrors(['governorate_id' => 'اختر المحافظة.', 'city_id' => 'اختر المدينة / البلدة.']);
         $this->storeAddress($customer, ['city_id' => $ramallahCity->id])->assertUnprocessable()
-            ->assertJsonValidationErrors('governorate_id')->assertJsonMissingValidationErrors('city_id');
+            ->assertJsonValidationErrors(['governorate_id' => 'اختر المحافظة.'])->assertJsonMissingValidationErrors('city_id');
         $this->storeAddress($customer, ['governorate_id' => $ramallah->id, 'city_id' => $nablusCity->id])->assertUnprocessable()
-            ->assertJsonValidationErrors(['city_id' => 'The selected city does not belong to the selected governorate.'])
+            ->assertJsonValidationErrors(['city_id' => 'المدينة / البلدة المختارة لا تتبع المحافظة المختارة.'])
             ->assertJsonMissingValidationErrors('governorate_id');
 
-        $this->assertSame(3, $customer->addresses()->count(), 'Nothing refused is saved.');
+        $this->assertSame(1, $customer->addresses()->count(), 'Nothing refused is saved.');
     }
 
-    public function test_an_address_update_keeps_omitted_and_clears_null_location_fields(): void
+    public function test_the_recipient_phone_and_street_are_required_with_arabic_messages(): void
+    {
+        $customer = Customer::factory()->create();
+        [$ramallah, $ramallahCity] = $this->location('ramallah');
+
+        $this->actingAs($customer, 'customer')->postJson(route('customer.addresses.store'), [
+            'governorate_id' => $ramallah->id, 'city_id' => $ramallahCity->id, 'label' => 'home',
+            'recipient_name' => '', 'phone' => '', 'address_line' => '',
+        ])->assertUnprocessable()->assertJsonValidationErrors([
+            'recipient_name' => 'أدخل اسم المستلم.', 'phone' => 'أدخل رقم الهاتف.', 'address_line' => 'أدخل العنوان التفصيلي.',
+        ]);
+
+        $this->assertSame(0, $customer->addresses()->count());
+    }
+
+    public function test_an_address_update_keeps_omitted_location_fields_and_refuses_empty_ones(): void
     {
         $customer = Customer::factory()->create();
         [$ramallah, $ramallahCity] = $this->location('ramallah');
@@ -172,9 +190,12 @@ class CustomerBackendTest extends TestCase
             ->assertJsonPath('governorate_id', $ramallah->id)->assertJsonPath('city_id', $ramallahCity->id);
         $this->assertAddressLocation($address, $ramallah->id, $ramallahCity->id);
 
-        $this->patchAddress($customer, $address, ['governorate_id' => null, 'city_id' => null])->assertOk()
-            ->assertJsonPath('governorate_id', null)->assertJsonPath('city_id', null);
-        $this->assertAddressLocation($address, null, null);
+        // UAT-07: the location cannot be cleared.
+        $this->patchAddress($customer, $address, ['governorate_id' => null, 'city_id' => null])->assertUnprocessable()
+            ->assertJsonValidationErrors(['governorate_id', 'city_id']);
+        $this->patchAddress($customer, $address, ['city_id' => null])->assertUnprocessable()
+            ->assertJsonValidationErrors('city_id')->assertJsonMissingValidationErrors('governorate_id');
+        $this->assertAddressLocation($address, $ramallah->id, $ramallahCity->id);
         $this->assertSame(['work', 'Salma', '0591111111', 'Main street'], [$address->fresh()->label, $address->fresh()->recipient_name, $address->fresh()->phone, $address->fresh()->address_line]);
     }
 
@@ -195,39 +216,43 @@ class CustomerBackendTest extends TestCase
         $this->patchAddress($customer, $address, ['city_id' => $bireh->id])->assertOk();
         $this->assertAddressLocation($address, $ramallah->id, $bireh->id);
 
-        // The city cleared, the governorate kept; then the governorate can change alone.
-        $this->patchAddress($customer, $address, ['city_id' => null])->assertOk();
-        $this->assertAddressLocation($address, $ramallah->id, null);
-        $this->patchAddress($customer, $address, ['governorate_id' => $nablus->id])->assertOk();
-        $this->assertAddressLocation($address, $nablus->id, null);
+        // Both changed together to another valid pair.
+        $this->patchAddress($customer, $address, ['governorate_id' => $nablus->id, 'city_id' => $nablusCity->id])->assertOk();
+        $this->assertAddressLocation($address, $nablus->id, $nablusCity->id);
 
         // The governorate cannot be cleared under a city.
-        $this->patchAddress($customer, $address, ['city_id' => $nablusCity->id])->assertOk();
         $this->patchAddress($customer, $address, ['governorate_id' => null])->assertUnprocessable()
             ->assertJsonValidationErrors('governorate_id')->assertJsonMissingValidationErrors('city_id');
         $this->assertAddressLocation($address, $nablus->id, $nablusCity->id);
     }
 
-    public function test_an_unchanged_legacy_or_inactive_address_location_survives_unrelated_updates(): void
+    /** UAT-07: a legacy location is never changed for the customer, but must be corrected before the address is saved. */
+    public function test_a_legacy_incomplete_inactive_or_mismatched_location_must_be_corrected_on_the_next_update(): void
     {
         $customer = Customer::factory()->create();
-        [, $ramallahCity] = $this->location('ramallah');
+        [$ramallah, $ramallahCity] = $this->location('ramallah');
         [$nablus] = $this->location('nablus');
         $closedGovernorate = Governorate::query()->create(['name' => 'Closed', 'slug' => 'closed', 'status' => 'inactive']);
         $closedCity = City::query()->create(['governorate_id' => $closedGovernorate->id, 'name' => 'Closed City', 'slug' => 'closed-city', 'status' => 'inactive']);
         $orphan = City::query()->create(['governorate_id' => null, 'name' => 'Orphan', 'slug' => 'orphan']);
 
         foreach ([
-            'mismatched' => [$nablus->id, $ramallahCity->id],
-            'inactive' => [$closedGovernorate->id, $closedCity->id],
-            'city without governorate' => [null, $orphan->id],
-        ] as $label => [$governorateId, $cityId]) {
+            'mismatched' => [$nablus->id, $ramallahCity->id, 'city_id'],
+            'inactive' => [$closedGovernorate->id, $closedCity->id, 'governorate_id'],
+            'city without governorate' => [null, $orphan->id, 'governorate_id'],
+            'no city' => [$nablus->id, null, 'city_id'],
+            'no location' => [null, null, 'city_id'],
+        ] as $label => [$governorateId, $cityId, $field]) {
             $address = $this->addressFor($customer, $governorateId, $cityId);
 
-            $this->patchAddress($customer, $address, ['label' => 'work'])->assertOk();
-            $this->patchAddress($customer, $address, ['label' => 'office', 'governorate_id' => $governorateId, 'city_id' => $cityId])->assertOk();
+            $this->patchAddress($customer, $address, ['label' => 'work'])->assertUnprocessable()->assertJsonValidationErrors($field);
+            $this->patchAddress($customer, $address, ['label' => 'office', 'governorate_id' => $governorateId, 'city_id' => $cityId])
+                ->assertUnprocessable()->assertJsonValidationErrors($field);
+            $this->assertAddressLocation($address, $governorateId, $cityId, "{$label}: the stored location is not changed.");
+            $this->assertSame('home', $address->fresh()->label, $label);
 
-            $this->assertAddressLocation($address, $governorateId, $cityId, $label);
+            $this->patchAddress($customer, $address, ['label' => 'office', 'governorate_id' => $ramallah->id, 'city_id' => $ramallahCity->id])->assertOk();
+            $this->assertAddressLocation($address, $ramallah->id, $ramallahCity->id, "{$label}: corrected.");
             $this->assertSame('office', $address->fresh()->label, $label);
         }
     }
@@ -243,7 +268,7 @@ class CustomerBackendTest extends TestCase
         $this->storeAddress($customer, ['governorate_id' => $closedGovernorate->id])->assertUnprocessable()->assertJsonValidationErrors('governorate_id');
         $this->storeAddress($customer, ['governorate_id' => $ramallah->id, 'city_id' => $closedCity->id])->assertUnprocessable()
             ->assertJsonValidationErrors('city_id')->assertJsonMissingValidationErrors('governorate_id');
-        $this->patchAddress($customer, $address, ['governorate_id' => $closedGovernorate->id, 'city_id' => null])->assertUnprocessable()->assertJsonValidationErrors('governorate_id');
+        $this->patchAddress($customer, $address, ['governorate_id' => $closedGovernorate->id, 'city_id' => null])->assertUnprocessable()->assertJsonValidationErrors(['governorate_id', 'city_id']);
         $this->patchAddress($customer, $address, ['city_id' => $closedCity->id])->assertUnprocessable()->assertJsonValidationErrors('city_id');
 
         foreach ([['governorate_id' => 999], ['governorate_id' => 'abc'], ['city_id' => 999], ['city_id' => '1.5']] as $location) {

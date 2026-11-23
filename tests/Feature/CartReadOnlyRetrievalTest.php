@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Tests\Concerns\InteractsWithStorefront;
 use Tests\TestCase;
 
 /**
@@ -22,7 +23,7 @@ use Tests\TestCase;
  */
 class CartReadOnlyRetrievalTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithStorefront, RefreshDatabase;
 
     private const CART_KEYS = ['id', 'customer_id', 'status', 'items'];
 
@@ -98,7 +99,7 @@ class CartReadOnlyRetrievalTest extends TestCase
         });
         $this->assertSame([], $writes);
 
-        $address = $customer->addresses()->create(['label' => 'H', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'S']);
+        $address = $customer->addresses()->create(['label' => 'H', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'S'] + $this->storefrontLocation());
         $this->post(route('customer.checkout.store'), ['paymentMethod' => 'cod', 'addressChoice' => (string) $address->id])
             ->assertRedirect(route('customer.dashboard'));
         $this->assertSame('ordered', $cart->fresh()->status);

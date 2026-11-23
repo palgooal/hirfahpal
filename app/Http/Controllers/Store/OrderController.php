@@ -52,9 +52,9 @@ class OrderController extends Controller
         // ORD-BE-001: the order's delivery address is the checkout snapshot.
         $order->exposeDeliveryAddress();
 
-        return $request->expectsJson() ? response()->json(CustomerOrderJson::order($order, withDeliveryAddress: true)) : view('pages.customer-dashboard', [
-            'user' => $request->user('customer'), 'latestOrder' => $order, 'displayOrders' => collect([$order]),
-            'favoriteCount' => $request->user('customer')->favorites()->count(), 'orderPage' => true,
+        // UAT-08: the browser gets the order's own details page (no longer the orders list with this one order).
+        return $request->expectsJson() ? response()->json(CustomerOrderJson::order($order, withDeliveryAddress: true)) : view('pages.customer-order', [
+            'user' => $request->user('customer'), 'order' => $order,
         ]);
     }
 

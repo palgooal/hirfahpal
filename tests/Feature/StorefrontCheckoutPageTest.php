@@ -36,7 +36,7 @@ class StorefrontCheckoutPageTest extends TestCase
         $product = $this->storefrontProduct();
         $this->actingAs($customer, 'customer')->postJson(route('customer.cart.items.store'), ['product_id' => $product->id, 'quantity' => 2])->assertCreated();
         $this->post(route('customer.checkout.store'), ['addressChoice' => 'new', 'paymentMethod' => 'cod',
-            'recipient_name' => 'Recipient', 'phone' => '0500000000', 'address_line' => 'New real street'])->assertRedirect(route('customer.dashboard'));
+            'recipient_name' => 'Recipient', 'phone' => '0500000000', 'address_line' => 'New real street'] + $this->storefrontLocation())->assertRedirect(route('customer.dashboard'));
         $order = Order::query()->firstOrFail();
         $this->assertSame('50.00', $order->grand_total);
         $this->assertDatabaseHas('customer_addresses', ['customer_id' => $customer->id, 'address_line' => 'New real street']);

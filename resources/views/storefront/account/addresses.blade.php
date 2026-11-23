@@ -72,22 +72,27 @@
         class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-muted hover:text-ink"
         aria-label="إغلاق"><i data-lucide="x" class="h-4 w-4"></i></button>
     </div>
-    <form id="addressForm" method="POST" action="{{ $editingAddress ? route('customer.addresses.update', $editingAddress) : route('customer.addresses.store') }}" class="mt-5 grid gap-4 sm:grid-cols-2" novalidate>@csrf @if($editingAddress) @method('PATCH') @endif<input type="hidden" name="recipient_name" value="{{ $editingAddress?->recipient_name ?? auth('customer')->user()->name }}">
+    <form id="addressForm" method="POST" action="{{ $editingAddress ? route('customer.addresses.update', $editingAddress) : route('customer.addresses.store') }}" class="mt-5 grid gap-4 sm:grid-cols-2" novalidate>@csrf @if($editingAddress) @method('PATCH') @endif @if ($returnToCheckout ?? false)<input type="hidden" name="return_to" value="checkout">@endif<input type="hidden" name="recipient_name" value="{{ $editingAddress?->recipient_name ?? auth('customer')->user()->name }}">
       <label class="text-start">
         <span class="mb-2 block text-sm font-semibold leading-5 text-ink">اسم العنوان</span>
         <input type="text" name="label" value="{{ old('label', $editingAddress?->label) }}" required placeholder="المنزل، العمل..."
-          class="h-12 w-full rounded-[14px] border border-line bg-canvas px-4 text-sm outline-none transition-colors focus:border-olive">
+          @error('label') aria-invalid="true" aria-describedby="address-label-error" @enderror
+          class="h-12 w-full rounded-[14px] border @error('label') border-[#A13D2B]/60 @else border-line @enderror bg-canvas px-4 text-sm outline-none transition-colors focus:border-olive">
+        @error('label')<p id="address-label-error" class="mt-1.5 text-xs font-semibold text-[#A13D2B]">{{ $message }}</p>@enderror
       </label>
       <label class="text-start">
         <span class="mb-2 block text-sm font-semibold leading-5 text-ink">رقم الهاتف</span>
         <input type="tel" name="phone" value="{{ old('phone', $editingAddress?->phone) }}" required placeholder="05xxxxxxxx"
-          class="h-12 w-full rounded-[14px] border border-line bg-canvas px-4 text-sm outline-none transition-colors focus:border-olive">
+          @error('phone') aria-invalid="true" aria-describedby="address-phone-error" @enderror
+          class="h-12 w-full rounded-[14px] border @error('phone') border-[#A13D2B]/60 @else border-line @enderror bg-canvas px-4 text-sm outline-none transition-colors focus:border-olive">
+        @error('phone')<p id="address-phone-error" class="mt-1.5 text-xs font-semibold text-[#A13D2B]">{{ $message }}</p>@enderror
       </label>
       @php
-        // Governorate → City. Nothing is preselected unless submitted or stored, and a stored value the active lists no
-        // longer offer (inactive, or a city outside them) stays as a selected option, never disabled: disabled options
-        // are not submitted, and the stored pair must survive unrelated edits. Every option is rendered, so the form works
-        // without JavaScript; storefront-addresses.js narrows the cities to the chosen governorate (data-governorate-id).
+        // Governorate → City, both required (UAT-07). Nothing is preselected unless submitted or stored, and a stored value
+        // the active lists no longer offer (inactive, or a city outside them) stays as a selected option marked unavailable,
+        // never disabled, so the customer sees what to replace (the server refuses it until an active pair is chosen). Every
+        // option is rendered, so the form works without JavaScript; storefront-address-location-fields.js narrows the cities
+        // to the chosen governorate (data-governorate-id).
         $selectedGovernorate = (string) old('governorate_id', $editingAddress?->governorate_id);
         $selectedCity = (string) old('city_id', $editingAddress?->city_id);
         $unavailableGovernorate = $editingAddress?->governorate_id && ! $governorates->contains('id', $editingAddress->governorate_id) ? $editingAddress->governorate : null;
@@ -95,21 +100,22 @@
       @endphp
       <label class="text-start sm:col-span-2">
         <span class="mb-2 block text-sm font-semibold leading-5 text-ink">المحافظة</span>
-        <select id="address-governorate" name="governorate_id" @error('governorate_id') aria-invalid="true" aria-describedby="address-governorate-error" @enderror
+        <select id="address-governorate" name="governorate_id" required @error('governorate_id') aria-invalid="true" aria-describedby="address-governorate-error" @enderror
           class="h-12 w-full rounded-[14px] border @error('governorate_id') border-[#A13D2B]/60 @else border-line @enderror bg-canvas px-4 text-sm outline-none transition-colors focus:border-olive"><option value="" @selected($selectedGovernorate === '')>— اختر المحافظة —</option>@if ($unavailableGovernorate)<option value="{{ $unavailableGovernorate->id }}" @selected($selectedGovernorate === (string) $unavailableGovernorate->id)>{{ $unavailableGovernorate->name }} (غير متاحة)</option>@endif @foreach ($governorates as $governorate)<option value="{{ $governorate->id }}" @selected($selectedGovernorate === (string) $governorate->id)>{{ $governorate->name }}</option>@endforeach</select>
         @error('governorate_id')<p id="address-governorate-error" class="mt-1.5 text-xs font-semibold text-[#A13D2B]">{{ $message }}</p>@enderror
       </label>
       <label class="text-start sm:col-span-2">
-        <span class="mb-2 block text-sm font-semibold leading-5 text-ink">المدينة <span class="font-normal text-muted">(اختياري)</span></span>
-        <select id="address-city" name="city_id" @error('city_id') aria-invalid="true" aria-describedby="address-city-error" @enderror
-          class="h-12 w-full rounded-[14px] border @error('city_id') border-[#A13D2B]/60 @else border-line @enderror bg-canvas px-4 text-sm outline-none transition-colors focus:border-olive"><option value="" @selected($selectedCity === '')>— بدون مدينة —</option>@if ($unavailableCity)<option value="{{ $unavailableCity->id }}" data-governorate-id="{{ $unavailableCity->governorate_id }}" @selected($selectedCity === (string) $unavailableCity->id)>{{ $unavailableCity->name }} (غير متاحة)</option>@endif @foreach ($governorates as $governorate)@if ($governorate->cities->isNotEmpty())<optgroup label="{{ $governorate->name }}" data-governorate-id="{{ $governorate->id }}">@foreach ($governorate->cities as $city)<option value="{{ $city->id }}" @selected($selectedCity === (string) $city->id)>{{ $city->name }}</option>@endforeach</optgroup>@endif @endforeach</select>
+        <span class="mb-2 block text-sm font-semibold leading-5 text-ink">المدينة / البلدة</span>
+        <select id="address-city" name="city_id" required @error('city_id') aria-invalid="true" aria-describedby="address-city-error" @enderror
+          class="h-12 w-full rounded-[14px] border @error('city_id') border-[#A13D2B]/60 @else border-line @enderror bg-canvas px-4 text-sm outline-none transition-colors focus:border-olive"><option value="" @selected($selectedCity === '')>— اختر المدينة / البلدة —</option>@if ($unavailableCity)<option value="{{ $unavailableCity->id }}" data-governorate-id="{{ $unavailableCity->governorate_id }}" @selected($selectedCity === (string) $unavailableCity->id)>{{ $unavailableCity->name }} (غير متاحة)</option>@endif @foreach ($governorates as $governorate)@if ($governorate->cities->isNotEmpty())<optgroup label="{{ $governorate->name }}" data-governorate-id="{{ $governorate->id }}">@foreach ($governorate->cities as $city)<option value="{{ $city->id }}" @selected($selectedCity === (string) $city->id)>{{ $city->name }}</option>@endforeach</optgroup>@endif @endforeach</select>
         @error('city_id')<p id="address-city-error" class="mt-1.5 text-xs font-semibold text-[#A13D2B]">{{ $message }}</p>@enderror
       </label>
       <label class="text-start sm:col-span-2">
         <span class="mb-2 block text-sm font-semibold leading-5 text-ink">الشارع ووصف العنوان</span>
-        <textarea name="address_line" rows="3" required
-          class="w-full rounded-[14px] border border-line bg-canvas px-4 py-3 text-sm leading-6 outline-none transition-colors focus:border-olive"
+        <textarea name="address_line" rows="3" required @error('address_line') aria-invalid="true" aria-describedby="address-line-error" @enderror
+          class="w-full rounded-[14px] border @error('address_line') border-[#A13D2B]/60 @else border-line @enderror bg-canvas px-4 py-3 text-sm leading-6 outline-none transition-colors focus:border-olive"
           placeholder="الحي، الشارع، أقرب علامة واضحة">{{ old('address_line', $editingAddress?->address_line) }}</textarea>
+        @error('address_line')<p id="address-line-error" class="mt-1.5 text-xs font-semibold text-[#A13D2B]">{{ $message }}</p>@enderror
       </label>
       <div class="flex items-center justify-end gap-3 sm:col-span-2">
         <button type="button" data-close-address-modal

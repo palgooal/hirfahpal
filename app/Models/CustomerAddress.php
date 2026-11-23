@@ -43,4 +43,25 @@ class CustomerAddress extends Model
     {
         return $this->belongsTo(City::class);
     }
+
+    /**
+     * UAT-07: whether an order can be delivered to this address as it is now: a recipient, a phone and a street, an
+     * active governorate and an active city of that governorate. Saved addresses from before UAT-07 may miss the city or
+     * hold a pair that is no longer valid; they are never changed for the customer, only refused at checkout.
+     */
+    public function isCompleteForDelivery(): bool
+    {
+        foreach (['recipient_name', 'phone', 'address_line'] as $field) {
+            if (trim((string) $this->{$field}) === '') {
+                return false;
+            }
+        }
+
+        $governorate = $this->governorate;
+        $city = $this->city;
+
+        return $governorate !== null && $city !== null
+            && $governorate->status === 'active' && $city->status === 'active'
+            && (int) $city->governorate_id === (int) $governorate->id;
+    }
 }

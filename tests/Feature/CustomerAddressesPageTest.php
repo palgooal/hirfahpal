@@ -25,7 +25,7 @@ class CustomerAddressesPageTest extends TestCase
     public function test_browser_address_form_creates_edits_and_deletes_owned_addresses(): void
     {
         $customer = Customer::factory()->create();
-        $data = ['label' => 'Home', 'recipient_name' => 'Recipient', 'phone' => '0500000000', 'address_line' => 'Actual street'];
+        $data = ['label' => 'Home', 'recipient_name' => 'Recipient', 'phone' => '0500000000', 'address_line' => 'Actual street'] + $this->storefrontLocation();
         $this->actingAs($customer, 'customer')->post(route('customer.addresses.store'), $data)->assertRedirect(route('customer.addresses'));
         $address = $customer->addresses()->firstOrFail();
         $this->assertTrue($address->is_default);
@@ -48,7 +48,7 @@ class CustomerAddressesPageTest extends TestCase
 
     // ---------------------------------------------------------------- the location selectors (H1-G, Governorate → City)
 
-    public function test_the_governorate_comes_first_then_an_optional_city_both_with_an_empty_option(): void
+    public function test_the_governorate_comes_first_then_a_required_city_both_with_an_empty_option(): void
     {
         $this->locations();
         $html = $this->actingAs(Customer::factory()->create(), 'customer')->get(route('customer.addresses'))->assertOk()->getContent();
@@ -59,16 +59,40 @@ class CustomerAddressesPageTest extends TestCase
         $this->assertNotFalse($city);
         $this->assertLessThan($city, $governorate, 'The governorate is chosen first.');
         $this->assertLessThan(strpos($html, 'name="address_line"'), $city);
-        $this->assertStringContainsString('المدينة <span class="font-normal text-muted">(اختياري)</span>', $html);
+        $this->assertStringContainsString('<span class="mb-2 block text-sm font-semibold leading-5 text-ink">المدينة / البلدة</span>', $html);
+        $this->assertStringNotContainsString('(اختياري)', $html, 'UAT-07: the city is no longer optional.');
 
-        foreach (['governorate_id' => '— اختر المحافظة —', 'city_id' => '— بدون مدينة —'] as $name => $label) {
+        foreach (['governorate_id' => '— اختر المحافظة —', 'city_id' => '— اختر المدينة / البلدة —'] as $name => $label) {
             $options = $this->selectOptions($html, $name);
             $this->assertSame(['', $label], [$options[0]['value'], $options[0]['label']], "{$name}: an explicit empty first option.");
             $this->assertSelected($html, $name, '', $label, null, "{$name}: only the empty option is preselected for a new address.");
             $this->assertSame('', $this->submitted($html, $name), "{$name}: a new address submits no location unless chosen.");
             $this->assertSame([], array_filter(array_column($options, 'disabled')));
         }
-        $this->assertDoesNotMatchRegularExpression('/<select[^>]*name="(governorate_id|city_id)"[^>]*\srequired/', $html, 'Both are optional.');
+        $this->assertSame(2, preg_match_all('/<select[^>]*name="(governorate_id|city_id)"[^>]*\srequired/', $html), 'Both are required.');
+    }
+
+    public function test_a_new_address_without_a_governorate_or_a_city_is_refused_with_arabic_messages_beside_the_fields(): void
+    {
+        $l = $this->locations();
+        $customer = Customer::factory()->create();
+        $base = ['label' => 'Home', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'Street'];
+
+        foreach ([
+            'no location' => [['governorate_id' => '', 'city_id' => ''], ['address-governorate-error' => 'اختر المحافظة.', 'address-city-error' => 'اختر المدينة / البلدة.']],
+            'no city' => [['governorate_id' => (string) $l['gaza']->id, 'city_id' => ''], ['address-city-error' => 'اختر المدينة / البلدة.']],
+            'inactive city' => [['governorate_id' => (string) $l['gaza']->id, 'city_id' => (string) $l['closedCity']->id], ['address-city-error' => 'المدينة / البلدة المختارة غير متاحة حالياً.']],
+        ] as $label => [$location, $errors]) {
+            $page = $this->actingAs($customer, 'customer')->followingRedirects()->from(route('customer.addresses'))
+                ->post(route('customer.addresses.store'), $base + $location)->assertOk()->getContent();
+
+            foreach ($errors as $id => $message) {
+                $this->assertStringContainsString("<p id=\"{$id}\" class=\"mt-1.5 text-xs font-semibold text-[#A13D2B]\">{$message}</p>", $page, $label);
+            }
+            $this->assertStringContainsString('Street', $page, "{$label}: the typed values are kept.");
+        }
+
+        $this->assertSame(0, $customer->addresses()->count(), 'Nothing refused is saved.');
     }
 
     public function test_cities_are_grouped_under_their_active_governorates(): void
@@ -100,13 +124,14 @@ class CustomerAddressesPageTest extends TestCase
         $this->assertSame('Work', $address->fresh()->label);
     }
 
-    public function test_inactive_stored_values_stay_selected_marked_and_submitted(): void
+    /** UAT-07: an inactive stored value is shown as it is, then must be replaced by an active one to save the address. */
+    public function test_inactive_stored_values_stay_selected_and_marked_but_must_be_replaced_to_save(): void
     {
         $l = $this->locations();
         foreach ([
-            'inactive governorate and its city' => [$l['closed']->id, $l['closedTown']->id, 'Closed Governorate', 'Closed Town'],
-            'inactive city of an active governorate' => [$l['gaza']->id, $l['closedCity']->id, null, 'Closed City'],
-        ] as $label => [$governorateId, $cityId, $unavailableGovernorate, $unavailableCity]) {
+            'inactive governorate and its city' => [$l['closed']->id, $l['closedTown']->id, 'Closed Governorate', 'Closed Town', 'governorate_id'],
+            'inactive city of an active governorate' => [$l['gaza']->id, $l['closedCity']->id, null, 'Closed City', 'city_id'],
+        ] as $label => [$governorateId, $cityId, $unavailableGovernorate, $unavailableCity, $field]) {
             [$customer, $address] = $this->addressWith($governorateId, $cityId);
             $html = $this->editPage($customer, $address);
 
@@ -118,13 +143,19 @@ class CustomerAddressesPageTest extends TestCase
             $this->assertSelected($html, 'city_id', (string) $cityId, "{$unavailableCity} (غير متاحة)", null);
             $this->assertSame(1, substr_count($html, "{$unavailableCity} (غير متاحة)"), "{$label}: listed once.");
 
-            $this->submitEdit($customer, $address, $html, ['address_line' => 'New line'])->assertSessionHasNoErrors();
+            $this->submitEdit($customer, $address, $html, ['address_line' => 'New line'])->assertSessionHasErrors($field);
             $this->assertStored($address, $governorateId, $cityId, $label);
+            $this->assertSame('Real street', $address->fresh()->address_line, "{$label}: nothing is saved.");
+
+            $this->submitEdit($customer, $address, $html, ['address_line' => 'New line', 'governorate_id' => (string) $l['gaza']->id, 'city_id' => (string) $l['rafah']->id])
+                ->assertSessionHasNoErrors();
+            $this->assertStored($address, $l['gaza']->id, $l['rafah']->id, "{$label}: replaced.");
             $this->assertSame('New line', $address->fresh()->address_line);
         }
     }
 
-    public function test_a_legacy_mismatched_pair_or_a_city_without_a_governorate_is_preserved(): void
+    /** UAT-07: a legacy pair is shown as stored, never changed for the customer, and refused until corrected. */
+    public function test_a_legacy_mismatched_pair_or_a_city_without_a_governorate_is_shown_and_refused_until_corrected(): void
     {
         $l = $this->locations();
 
@@ -133,38 +164,61 @@ class CustomerAddressesPageTest extends TestCase
         $html = $this->editPage($customer, $address);
         $this->assertSelected($html, 'governorate_id', (string) $l['nablus']->id, 'Nablus Governorate');
         $this->assertSelected($html, 'city_id', (string) $l['gazaCity']->id, 'Gaza', 'Gaza Governorate');
-        $this->submitEdit($customer, $address, $html, ['phone' => '0599999999'])->assertSessionHasNoErrors();
+        $this->submitEdit($customer, $address, $html, ['phone' => '0599999999'])->assertSessionHasErrors('city_id');
         $this->assertStored($address, $l['nablus']->id, $l['gazaCity']->id);
+        $this->submitEdit($customer, $address, $html, ['phone' => '0599999999', 'city_id' => (string) $l['nablusCity']->id])->assertSessionHasNoErrors();
+        $this->assertStored($address, $l['nablus']->id, $l['nablusCity']->id);
 
         // A city with no governorate: the governorate stays empty, never the first in the list.
         [$customer, $address] = $this->addressWith(null, $l['orphan']->id);
         $html = $this->editPage($customer, $address);
         $this->assertSelected($html, 'governorate_id', '', '— اختر المحافظة —');
         $this->assertSelected($html, 'city_id', (string) $l['orphan']->id, 'Orphan (غير متاحة)', null);
-        $this->submitEdit($customer, $address, $html, ['phone' => '0599999999'])->assertSessionHasNoErrors();
+        $this->submitEdit($customer, $address, $html, ['phone' => '0599999999'])->assertSessionHasErrors('governorate_id');
         $this->assertStored($address, null, $l['orphan']->id);
+        $this->assertNotSame('0599999999', $address->fresh()->phone, 'Nothing is saved.');
     }
 
-    public function test_a_governorate_only_or_empty_location_works(): void
+    /** UAT-07: a stored address with a governorate only, or no location, opens as it is and is completed on its next save. */
+    public function test_a_governorate_only_or_empty_location_is_shown_as_stored_and_must_be_completed(): void
     {
         $l = $this->locations();
 
-        foreach ([[$l['empty']->id, null], [null, null]] as [$governorateId, $cityId]) {
+        foreach ([[$l['empty']->id, null, ['city_id']], [null, null, ['governorate_id', 'city_id']]] as [$governorateId, $cityId, $errors]) {
             [$customer, $address] = $this->addressWith($governorateId, $cityId);
             $html = $this->editPage($customer, $address);
             $this->assertSame((string) $governorateId, $this->submitted($html, 'governorate_id'), 'Never the first governorate in the list.');
             $this->assertSame('', $this->submitted($html, 'city_id'));
 
-            $this->submitEdit($customer, $address, $html, ['label' => 'Kept'])->assertSessionHasNoErrors();
+            $this->submitEdit($customer, $address, $html, ['label' => 'Kept'])->assertSessionHasErrors($errors);
             $this->assertStored($address, $governorateId, $cityId);
-        }
+            $this->assertSame('Home', $address->fresh()->label, 'Nothing is saved.');
 
-        // A new address through the browser form: governorate only, then nothing.
-        $customer = Customer::factory()->create();
-        $base = ['label' => 'Home', 'recipient_name' => 'R', 'phone' => '0500000000', 'address_line' => 'Street'];
-        $this->actingAs($customer, 'customer')->post(route('customer.addresses.store'), $base + ['governorate_id' => (string) $l['gaza']->id, 'city_id' => ''])->assertSessionHasNoErrors();
-        $this->actingAs($customer, 'customer')->post(route('customer.addresses.store'), $base + ['governorate_id' => '', 'city_id' => ''])->assertSessionHasNoErrors();
-        $this->assertSame([[$l['gaza']->id, null], [null, null]], $customer->addresses()->orderBy('id')->get()->map(fn ($a) => [$a->governorate_id, $a->city_id])->all());
+            $this->submitEdit($customer, $address, $html, ['label' => 'Kept', 'governorate_id' => (string) $l['gaza']->id, 'city_id' => (string) $l['gazaCity']->id])
+                ->assertSessionHasNoErrors();
+            $this->assertStored($address, $l['gaza']->id, $l['gazaCity']->id);
+        }
+    }
+
+    public function test_an_edit_opened_from_the_checkout_returns_to_the_checkout(): void
+    {
+        $l = $this->locations();
+        [$customer, $address] = $this->addressWith($l['gaza']->id, null);
+        $editUrl = route('customer.addresses', ['edit' => $address->id, 'return' => 'checkout']);
+        $html = $this->actingAs($customer, 'customer')->get($editUrl)->assertOk()->getContent();
+        $this->assertSame(1, $this->xpath($html)->query('//form[@id="addressForm"]//input[@type="hidden"][@name="return_to"][@value="checkout"]')->length);
+
+        // A refused save stays on the edit page (still returning to the checkout); a valid one goes back to the checkout.
+        $this->actingAs($customer, 'customer')->from($editUrl)->patch(route('customer.addresses.update', $address), $this->formValues($html))
+            ->assertRedirect($editUrl)->assertSessionHasErrors('city_id');
+        $this->actingAs($customer, 'customer')->patch(route('customer.addresses.update', $address), $this->formValues($html, ['city_id' => (string) $l['gazaCity']->id]))
+            ->assertRedirect(route('customer.checkout.show'));
+        $this->assertStored($address, $l['gaza']->id, $l['gazaCity']->id);
+
+        // Without it, the address book is where a save lands; the hidden field is not rendered.
+        $plain = $this->editPage($customer, $address);
+        $this->assertSame(0, $this->xpath($plain)->query('//input[@name="return_to"]')->length);
+        $this->actingAs($customer, 'customer')->patch(route('customer.addresses.update', $address), $this->formValues($plain))->assertRedirect(route('customer.addresses'));
     }
 
     public function test_a_changed_governorate_with_an_incompatible_city_is_refused_and_can_be_resolved(): void
@@ -180,18 +234,18 @@ class CustomerAddressesPageTest extends TestCase
             ->patch(route('customer.addresses.update', $address), $this->formValues($html, ['governorate_id' => (string) $l['nablus']->id]))
             ->assertOk()->getContent();
         $this->assertStored($address, $l['gaza']->id, $l['gazaCity']->id);
-        $this->assertStringContainsString('<p id="address-city-error" class="mt-1.5 text-xs font-semibold text-[#A13D2B]">The selected city does not belong to the selected governorate.</p>', $page);
+        $this->assertStringContainsString('<p id="address-city-error" class="mt-1.5 text-xs font-semibold text-[#A13D2B]">المدينة / البلدة المختارة لا تتبع المحافظة المختارة.</p>', $page);
         $citySelect = $this->xpath($page)->query('//select[@name="city_id"]')->item(0);
         $this->assertSame(['true', 'address-city-error'], [$citySelect->getAttribute('aria-invalid'), $citySelect->getAttribute('aria-describedby')]);
         $this->assertStringNotContainsString('address-governorate-error', $page);
         $this->assertSelected($page, 'governorate_id', (string) $l['nablus']->id, 'Nablus Governorate');
         $this->assertSelected($page, 'city_id', (string) $l['gazaCity']->id, 'Gaza', 'Gaza Governorate');
 
-        // Resolved by choosing a city of the new governorate, or by clearing the city.
+        // Resolved by choosing a city of the new governorate; clearing the city is refused (UAT-07: it is required).
         $this->actingAs($customer, 'customer')->patch(route('customer.addresses.update', $address), $this->formValues($page, ['city_id' => (string) $l['nablusCity']->id]))->assertSessionHasNoErrors();
         $this->assertStored($address, $l['nablus']->id, $l['nablusCity']->id);
-        $this->actingAs($customer, 'customer')->patch(route('customer.addresses.update', $address), $this->formValues($this->editPage($customer, $address), ['governorate_id' => (string) $l['gaza']->id, 'city_id' => '']))->assertSessionHasNoErrors();
-        $this->assertStored($address, $l['gaza']->id, null);
+        $this->actingAs($customer, 'customer')->patch(route('customer.addresses.update', $address), $this->formValues($this->editPage($customer, $address), ['governorate_id' => (string) $l['gaza']->id, 'city_id' => '']))->assertSessionHasErrors('city_id');
+        $this->assertStored($address, $l['nablus']->id, $l['nablusCity']->id);
     }
 
     public function test_the_form_submits_natively_without_javascript(): void
@@ -270,7 +324,7 @@ class CustomerAddressesPageTest extends TestCase
             ->post(route('customer.addresses.store'), $base + ['governorate_id' => '', 'city_id' => (string) $l['gazaCity']->id])
             ->assertOk()->getContent();
         $this->assertSame(0, $customer->addresses()->count());
-        $this->assertStringContainsString('<p id="address-governorate-error" class="mt-1.5 text-xs font-semibold text-[#A13D2B]">A governorate is required when a city is selected.</p>', $page);
+        $this->assertStringContainsString('<p id="address-governorate-error" class="mt-1.5 text-xs font-semibold text-[#A13D2B]">اختر المحافظة.</p>', $page);
         $this->assertStringNotContainsString('address-city-error', $page);
 
         // On an edit: the stored pair is kept.
@@ -280,7 +334,8 @@ class CustomerAddressesPageTest extends TestCase
         $this->assertStored($address, $l['gaza']->id, $l['gazaCity']->id);
     }
 
-    public function test_clearing_the_governorate_sends_an_empty_city_that_clears_the_stored_pair(): void
+    /** UAT-07: the location cannot be cleared; the stored pair is kept. */
+    public function test_clearing_the_governorate_sends_an_empty_city_that_is_refused_and_keeps_the_stored_pair(): void
     {
         $l = $this->locations();
 
@@ -289,8 +344,8 @@ class CustomerAddressesPageTest extends TestCase
             $html = $this->editPage($customer, $address);
 
             // What the script submits once the city select is disabled: the hidden empty city in its place.
-            $this->submitEdit($customer, $address, $html, ['governorate_id' => '', 'city_id' => ''])->assertSessionHasNoErrors();
-            $this->assertStored($address, null, null);
+            $this->submitEdit($customer, $address, $html, ['governorate_id' => '', 'city_id' => ''])->assertSessionHasErrors(['governorate_id', 'city_id']);
+            $this->assertStored($address, $governorateId, $cityId);
         }
 
         // Why the empty city is needed: a disabled select is not submitted, and an omitted city keeps the stored one.
@@ -301,14 +356,16 @@ class CustomerAddressesPageTest extends TestCase
         $this->assertStored($address, $l['gaza']->id, $l['gazaCity']->id);
     }
 
-    public function test_switching_to_another_governorate_with_a_cleared_or_compatible_city_is_saved(): void
+    public function test_switching_to_another_governorate_needs_a_compatible_city(): void
     {
         $l = $this->locations();
         [$customer, $address] = $this->addressWith($l['gaza']->id, $l['gazaCity']->id);
 
-        // The script clears the incompatible city: the governorate alone is saved.
-        $this->submitEdit($customer, $address, $this->editPage($customer, $address), ['governorate_id' => (string) $l['nablus']->id, 'city_id' => ''])->assertSessionHasNoErrors();
-        $this->assertStored($address, $l['nablus']->id, null);
+        // The script clears the incompatible city: UAT-07 refuses the governorate alone, then a city of it is saved.
+        $this->submitEdit($customer, $address, $this->editPage($customer, $address), ['governorate_id' => (string) $l['nablus']->id, 'city_id' => ''])->assertSessionHasErrors('city_id');
+        $this->assertStored($address, $l['gaza']->id, $l['gazaCity']->id);
+        $this->submitEdit($customer, $address, $this->editPage($customer, $address), ['governorate_id' => (string) $l['nablus']->id, 'city_id' => (string) $l['nablusCity']->id])->assertSessionHasNoErrors();
+        $this->assertStored($address, $l['nablus']->id, $l['nablusCity']->id);
 
         // A legacy mismatched pair: back to the city's own governorate, the city kept.
         [$customer, $address] = $this->addressWith($l['nablus']->id, $l['gazaCity']->id);
@@ -319,13 +376,17 @@ class CustomerAddressesPageTest extends TestCase
     public function test_the_address_script_uses_the_location_module_and_restores_the_opening_pair(): void
     {
         $script = file_get_contents(resource_path('js/storefront-addresses.js'));
+        // UAT-07: the linked selects live in one module, shared with the checkout's new address.
+        $fields = file_get_contents(resource_path('js/storefront-address-location-fields.js'));
 
-        $this->assertStringContainsString("import { locationModel, locationState } from './storefront-address-locations.js';", $script);
+        $this->assertStringContainsString("import { addressLocations } from './storefront-address-location-fields.js';", $script);
+        $this->assertStringContainsString("import { addressLocations } from './storefront-address-location-fields.js';", file_get_contents(resource_path('js/storefront-checkout.js')));
+        $this->assertStringContainsString("import { locationModel, locationState } from './storefront-address-locations.js';", $fields);
         $this->assertMatchesRegularExpression('/function openAddressModal\(title\) \{[^}]*locations\?\.restore\(\);/s', $script);
         $this->assertMatchesRegularExpression('/function closeAddressModal\(\) \{[^}]*\.reset\(\);\s*locations\?\.restore\(\);/s', $script);
-        $this->assertStringContainsString("emptyCity.name = 'city_id';", $script);
-        $this->assertStringContainsString('emptyCity.disabled = !view.sendEmptyCity;', $script);
-        $this->assertStringContainsString('city.disabled = view.cityDisabled;', $script);
+        $this->assertStringContainsString("emptyCity.name = 'city_id';", $fields);
+        $this->assertStringContainsString('emptyCity.disabled = !view.sendEmptyCity;', $fields);
+        $this->assertStringContainsString('city.disabled = view.cityDisabled;', $fields);
         $this->assertStringContainsString("@vite('resources/js/storefront-addresses.js')", file_get_contents(resource_path('views/pages/customer-addresses.blade.php')));
     }
 
