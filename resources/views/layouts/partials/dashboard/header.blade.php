@@ -108,10 +108,17 @@
                     <div class="dropdown-menu dropdown-menu-end pc-h-dropdown admin-header-menu admin-notifications-menu" id="admin-vendor-notifications-menu">
                         <p class="admin-notifications-heading">{{ t('dashboard.Vendor_Registration_Notifications', 'Vendor registration notifications') }}</p>
                         @forelse ($vendorRegistrationNotifications as $notification)
+                            @php
+                                $vendorRegistrationMessage = str_replace(
+                                    ':name',
+                                    (string) ($notification->data['vendor_name'] ?? ''),
+                                    t('dashboard.Vendor_Registration_Received', 'New vendor registration: :name')
+                                );
+                            @endphp
                             <div @class(['admin-notification', 'is-unread' => is_null($notification->read_at)])>
                                 <a class="admin-notification-link" href="{{ route('dashboard.vendor-registration-notifications.visit', $notification->id) }}">
                                     <i class="ph-duotone ph-storefront" aria-hidden="true"></i>
-                                    <span>{{ t('dashboard.Vendor_Registration_Received', 'New vendor registration: :name', ['name' => $notification->data['vendor_name'] ?? '']) }}</span>
+                                    <span>{{ $vendorRegistrationMessage }}</span>
                                 </a>
                                 <form method="POST" action="{{ route('dashboard.vendor-registration-notifications.destroy', $notification->id) }}">
                                     @csrf
