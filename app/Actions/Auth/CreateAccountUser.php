@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\DeliveryDriver;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Notifications\VendorRegistrationReceived;
 use App\Support\Auth\AccountGuard;
 use App\Support\Locations\LocationPair;
 use Closure;
@@ -81,6 +82,17 @@ class CreateAccountUser
                 'slug' => $this->uniqueSlug('vendor_profiles', $input['store_name'] ?? $input['full_name']),
                 'approval_status' => 'pending',
             ]);
+
+            Admin::query()
+                ->where('status', 'active')
+                ->where(function ($query): void {
+                    $query->where('super_admin', true)
+                        ->orWhereHas('roles', fn ($roles) => $roles
+                            ->where('role_name', 'vendors.view')
+                            ->where('ability', 'allow'));
+                })
+                ->get()
+                ->each(fn (Admin $admin) => $admin->notify(new VendorRegistrationReceived($user)));
         }
 
         if ($user instanceof DeliveryDriver) {

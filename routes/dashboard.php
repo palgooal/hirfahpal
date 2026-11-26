@@ -16,6 +16,7 @@ use App\Http\Controllers\Dashboard\ReviewManagementController;
 use App\Http\Controllers\Dashboard\SettingController;
 use App\Http\Controllers\Dashboard\SiteAvailabilityController;
 use App\Http\Controllers\Dashboard\VendorManagementController;
+use App\Http\Controllers\Dashboard\VendorRegistrationNotificationController;
 use App\Http\Controllers\Dashboard\VendorMediaLibraryController;
 use App\Http\Controllers\Dashboard\VendorOrderManagementController;
 use Illuminate\Support\Facades\Route;
@@ -92,6 +93,8 @@ Route::prefix('dashboard')
         Route::patch('vendors/{vendor}/reject', [VendorManagementController::class, 'reject'])->name('vendors.reject');
         // FR-ADM-009: the per-vendor commission rate (vendor_profiles.commission_rate); no calculation or settlement.
         Route::patch('vendors/{vendor}/commission-rate', [VendorManagementController::class, 'updateCommissionRate'])->name('vendors.commission-rate');
+        Route::get('vendor-registration-notifications/{notification}', [VendorRegistrationNotificationController::class, 'visit'])->name('vendor-registration-notifications.visit');
+        Route::delete('vendor-registration-notifications/{notification}', [VendorRegistrationNotificationController::class, 'destroy'])->name('vendor-registration-notifications.destroy');
 
         // ADMIN-MEDIA-ORGANIZATION-01 P3: read-only vendor media folders (JSON). The vendor id is a plain number,
         // resolved after media.view and vendors.view are checked. P4: the page that browses them.

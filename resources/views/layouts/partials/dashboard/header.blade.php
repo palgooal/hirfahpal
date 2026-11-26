@@ -7,6 +7,15 @@
     $roleLabel = $admin?->isSuperAdmin()
         ? t('dashboard.Header_Role_Super_Admin', 'Super admin')
         : t('dashboard.Header_Role_Admin', 'Admin');
+    $canReviewVendors = $admin?->isSuperAdmin() || $admin?->hasAbility('vendors.view');
+    $vendorRegistrationNotifications = $canReviewVendors
+        ? $admin->notifications()
+            ->where('type', \App\Notifications\VendorRegistrationReceived::class)
+            ->latest()
+            ->take(8)
+            ->get()
+        : collect();
+    $unreadVendorRegistrationNotifications = $vendorRegistrationNotifications->whereNull('read_at')->count();
 
     // SITE-AVAILABILITY Phase 3C (DEC-SA-06, §7.4): the effective site state for every signed-in admin. One memoized
     // read through SiteAvailability (no query with a forced state; it resolves to open, logged, without the migration
@@ -85,6 +94,39 @@
             </li>
 
             <x-lang.language-switcher-dashboard />
+
+            @if ($canReviewVendors)
+                <li class="dropdown pc-h-item admin-notifications" data-admin-dropdown>
+                    <button type="button" class="pc-head-link dropdown-toggle arrow-none admin-notifications-trigger" data-admin-dropdown-toggle
+                        aria-haspopup="true" aria-expanded="false" aria-controls="admin-vendor-notifications-menu"
+                        aria-label="{{ t('dashboard.Vendor_Registration_Notifications', 'Vendor registration notifications') }}">
+                        <i class="ph-duotone ph-bell" aria-hidden="true"></i>
+                        @if ($unreadVendorRegistrationNotifications > 0)
+                            <span class="admin-notifications-count" aria-label="{{ $unreadVendorRegistrationNotifications }} {{ t('dashboard.New', 'new') }}">{{ $unreadVendorRegistrationNotifications }}</span>
+                        @endif
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end pc-h-dropdown admin-header-menu admin-notifications-menu" id="admin-vendor-notifications-menu">
+                        <p class="admin-notifications-heading">{{ t('dashboard.Vendor_Registration_Notifications', 'Vendor registration notifications') }}</p>
+                        @forelse ($vendorRegistrationNotifications as $notification)
+                            <div @class(['admin-notification', 'is-unread' => is_null($notification->read_at)])>
+                                <a class="admin-notification-link" href="{{ route('dashboard.vendor-registration-notifications.visit', $notification->id) }}">
+                                    <i class="ph-duotone ph-storefront" aria-hidden="true"></i>
+                                    <span>{{ t('dashboard.Vendor_Registration_Received', 'New vendor registration: :name', ['name' => $notification->data['vendor_name'] ?? '']) }}</span>
+                                </a>
+                                <form method="POST" action="{{ route('dashboard.vendor-registration-notifications.destroy', $notification->id) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="admin-notification-dismiss" aria-label="{{ t('dashboard.Dismiss_Notification', 'Dismiss notification') }}">
+                                        <i class="ph-duotone ph-x" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        @empty
+                            <p class="admin-notifications-empty">{{ t('dashboard.No_New_Notifications', 'No new notifications') }}</p>
+                        @endforelse
+                    </div>
+                </li>
+            @endif
 
             {{-- Account menu: name, role and sign out only (AD-UI-01D). Disclosure driven by resources/js/admin-dashboard.js. --}}
             <li class="dropdown pc-h-item admin-account" data-admin-dropdown>

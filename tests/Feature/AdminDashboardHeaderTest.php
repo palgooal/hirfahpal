@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * AD-UI-01D-3: admin header markup — page title from the active sidebar entry, language switcher
- * with every active language, and an account menu with name, role and sign out only.
+ * with every active language, vendor registration notifications, and an account menu with name, role and sign out.
  */
 class AdminDashboardHeaderTest extends TestCase
 {
@@ -62,7 +62,6 @@ class AdminDashboardHeaderTest extends TestCase
         $this->assertStringNotContainsString('href="#"', $header);
         $this->assertStringNotContainsString('href="#!"', $header);
         $this->assertStringNotContainsString('javascript:void', $header);
-        $this->assertStringNotContainsString('notification', strtolower($header));
         $this->assertStringNotContainsString('form-search', $header);
         $this->assertStringNotContainsString('#custom-', $header);
     }
@@ -158,15 +157,15 @@ class AdminDashboardHeaderTest extends TestCase
 
         // AD-UI-01D-4: component.js binds [data-pc-toggle]; no header element may carry it.
         $this->assertStringNotContainsString('data-pc-toggle', $header);
-        $this->assertSame(2, substr_count($header, 'data-admin-dropdown>'));
-        $this->assertSame(2, substr_count($header, 'data-admin-dropdown-toggle'));
+        $this->assertSame(3, substr_count($header, 'data-admin-dropdown>'));
+        $this->assertSame(3, substr_count($header, 'data-admin-dropdown-toggle'));
     }
 
     public function test_header_menu_triggers_are_disclosure_buttons_with_matching_panels(): void
     {
         $header = $this->header($this->page($this->admin(superAdmin: true)));
 
-        foreach (['admin-lang-menu', 'admin-account-menu'] as $panelId) {
+        foreach (['admin-lang-menu', 'admin-vendor-notifications-menu', 'admin-account-menu'] as $panelId) {
             $this->assertMatchesRegularExpression('#<button type="button" class="[^"]*" data-admin-dropdown-toggle\s+aria-haspopup="true" aria-expanded="false" aria-controls="'.$panelId.'"\s+aria-label="[^"]+">#', $header, $panelId);
             $this->assertSame(1, substr_count($header, 'id="'.$panelId.'"'), $panelId);
         }

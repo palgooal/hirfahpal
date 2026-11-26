@@ -527,6 +527,102 @@ html.admin-shell .admin-account-menu button.admin-header-menu-item:hover {
   color: var(--color-hf-copper);
 }
 
+html.admin-shell .admin-notifications-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 1.25rem;
+}
+
+html.admin-shell .admin-notifications-count {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding-inline: 0.2rem;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  background-color: var(--color-hf-copper);
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+html.admin-shell .admin-notifications-menu {
+  width: min(360px, calc(100vw - 1.5rem));
+  padding: 0.5rem;
+}
+
+html.admin-shell .admin-notifications-heading,
+html.admin-shell .admin-notifications-empty {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  color: var(--color-hf-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+html.admin-shell .admin-notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  border-radius: 8px;
+}
+
+html.admin-shell .admin-notification.is-unread {
+  background-color: rgb(179 186 145 / 20%);
+}
+
+html.admin-shell .admin-notification-link {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 0.625rem 0.5rem 0.625rem 0.75rem;
+  color: var(--color-hf-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+html.admin-shell .admin-notification-link:hover {
+  color: var(--color-hf-olive);
+}
+
+html.admin-shell .admin-notification-link i {
+  flex: 0 0 auto;
+  margin-top: 0.2rem;
+  font-size: 1rem;
+}
+
+html.admin-shell .admin-notification-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0.25rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-hf-muted);
+}
+
+html.admin-shell .admin-notification-dismiss:hover {
+  background-color: #fff;
+  color: var(--color-hf-copper);
+}
+
 @media (max-width: 639.98px) {
   html.admin-shell .admin-header-wrapper {
     gap: 0.5rem;
