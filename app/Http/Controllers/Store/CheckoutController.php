@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\VendorOrder;
+use App\Notifications\VendorOrderPlaced;
 use App\Support\Locations\LocationPair;
 use App\Support\Orders\DeliveryAddress;
 use App\Support\Storefront\CartAvailability;
@@ -210,6 +211,11 @@ class CheckoutController extends Controller
             $cart->update(['status' => 'ordered']);
 
             return $order;
+        });
+
+        $order->load(['vendorOrders.vendor', 'vendorOrders.items']);
+        $order->vendorOrders->each(function (VendorOrder $vendorOrder): void {
+            $vendorOrder->vendor?->notify(new VendorOrderPlaced($vendorOrder));
         });
 
         return $request->expectsJson()

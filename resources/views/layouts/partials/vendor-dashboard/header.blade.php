@@ -1,3 +1,13 @@
+@php
+    $vendorOrderNotifications = auth('vendor')->user()
+        ->notifications()
+        ->where('type', \App\Notifications\VendorOrderPlaced::class)
+        ->latest()
+        ->take(8)
+        ->get();
+    $unreadVendorOrderNotifications = $vendorOrderNotifications->whereNull('read_at')->count();
+@endphp
+
 <header class="pc-header">
     <div class="header-wrapper vendor-header-wrapper">
         <ul class="vendor-header-group">
@@ -34,6 +44,44 @@
         <ul class="vendor-header-group">
             <li class="pc-h-item">
                 @include('layouts.partials.vendor-dashboard.language-switcher')
+            </li>
+
+            <li class="pc-h-item vendor-notifications" data-vendor-dropdown>
+                <button type="button" class="vendor-notifications-trigger" data-vendor-dropdown-toggle
+                    aria-haspopup="true" aria-expanded="false" aria-controls="vendor-notifications-dropdown"
+                    aria-label="{{ t('vendor.Notifications', 'Notifications') }}">
+                    <i class="ph-duotone ph-bell" aria-hidden="true"></i>
+                    @if ($unreadVendorOrderNotifications > 0)
+                        <span class="vendor-notifications-count" aria-label="{{ $unreadVendorOrderNotifications }}">{{ $unreadVendorOrderNotifications }}</span>
+                    @endif
+                </button>
+                <div class="vendor-dropdown vendor-notifications-dropdown" id="vendor-notifications-dropdown" hidden>
+                    <p class="vendor-notifications-heading">{{ t('vendor.Notifications', 'Notifications') }}</p>
+                    @forelse ($vendorOrderNotifications as $notification)
+                        @php
+                            $vendorOrderMessage = str_replace(
+                                ':product',
+                                (string) ($notification->data['product_name'] ?? ''),
+                                t('vendor.New_Order_Notification', 'New order received: :product')
+                            );
+                        @endphp
+                        <div @class(['vendor-notification', 'is-unread' => is_null($notification->read_at)])>
+                            <a class="vendor-notification-link" href="{{ route('vendor.dashboard.notifications.visit', $notification->id) }}">
+                                <i class="ph-duotone ph-shopping-bag" aria-hidden="true"></i>
+                                <span>{{ $vendorOrderMessage }}</span>
+                            </a>
+                            <form method="POST" action="{{ route('vendor.dashboard.notifications.destroy', $notification->id) }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="vendor-notification-dismiss" aria-label="{{ t('vendor.Dismiss_Notification', 'Dismiss notification') }}">
+                                    <i class="ph-duotone ph-x" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </div>
+                    @empty
+                        <p class="vendor-notifications-empty">{{ t('vendor.No_New_Notifications', 'No new notifications') }}</p>
+                    @endforelse
+                </div>
             </li>
 
             <li class="pc-h-item vendor-user-menu" data-vendor-dropdown>

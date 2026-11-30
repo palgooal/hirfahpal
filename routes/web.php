@@ -41,6 +41,7 @@ use App\Http\Controllers\VendorDashboard\ProfileLogoController as VendorDashboar
 use App\Http\Controllers\VendorDashboard\ReturnRequestController as VendorReturnRequestController;
 use App\Http\Controllers\VendorDashboard\ReviewController as VendorDashboardReviewController;
 use App\Http\Controllers\VendorDashboard\StorefrontPreviewController as VendorDashboardStorefrontPreviewController;
+use App\Http\Controllers\VendorDashboard\VendorOrderNotificationController;
 use App\Http\Middleware\EnsureSafeVendorMediaUpload;
 use App\Models\StorefrontContentPage;
 use App\Support\Auth\AccountGuard;
@@ -246,6 +247,8 @@ foreach (AccountGuard::all() as $accountType => $account) {
                             Route::get('orders/manage/{vendorOrder}', [VendorDashboardOrderController::class, 'page'])
                                 ->whereNumber('vendorOrder')
                                 ->middleware(['setLocale', 'disableTranslationAutoCreate'])->name('dashboard.orders.details');
+                            Route::get('notifications/{notification}', [VendorOrderNotificationController::class, 'visit'])->name('dashboard.notifications.visit');
+                            Route::delete('notifications/{notification}', [VendorOrderNotificationController::class, 'destroy'])->name('dashboard.notifications.destroy');
                             Route::view('reviews/manage', 'vendor-dashboard.resources', ['resource' => 'reviews'])
                                 ->middleware(['setLocale', 'disableTranslationAutoCreate'])->name('dashboard.reviews.page');
                             Route::view('returns/manage', 'vendor-dashboard.resources', ['resource' => 'returns'])

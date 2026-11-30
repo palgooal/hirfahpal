@@ -19,6 +19,10 @@ class VendorDashboardTranslationSeeder extends Seeder
      * @var array<string, array<string, string>>
      */
     public const TRANSLATIONS = [
+        'vendor.Notifications' => ['ar' => 'الإشعارات', 'en' => 'Notifications'],
+        'vendor.New_Order_Notification' => ['ar' => 'تم استلام طلب جديد للمنتج: :product', 'en' => 'New order received: :product'],
+        'vendor.No_New_Notifications' => ['ar' => 'لا توجد إشعارات جديدة', 'en' => 'No new notifications'],
+        'vendor.Dismiss_Notification' => ['ar' => 'حذف الإشعار', 'en' => 'Dismiss notification'],
         'vendor.Shell_Title_Suffix' => [
             'ar' => 'لوحة البائع في حرفة',
             'en' => 'Hirfah vendor dashboard',
