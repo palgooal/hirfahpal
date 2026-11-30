@@ -1,4 +1,6 @@
-<section id="artisans" class="bg-[#f2ebe0]/60 px-4 py-12 sm:py-16 lg:h-[490px] lg:px-8" data-node-id="223:835">
+{{-- JOIN-04: lg:min-h (was lg:h): the fixed 490px held only the heading and the cards; the seller invitation below them
+     adds its own height. Without it the section keeps its 490px. --}}
+<section id="artisans" class="bg-[#f2ebe0]/60 px-4 py-12 sm:py-16 lg:min-h-[490px] lg:px-8" data-node-id="223:835">
       <div
         class="reveal opacity-100 translate-y-0 transition-[opacity,transform] duration-[650ms] ease-out sm:translate-y-[22px] sm:opacity-0 motion-reduce:sm:translate-y-0 motion-reduce:sm:opacity-100 mx-auto flex w-full max-w-[1216px] flex-col items-center gap-8 sm:gap-12"
         data-node-id="223:836">
@@ -31,5 +33,6 @@
 <p class="text-sm text-muted">{{ $homeContent['artisans_text_4'] }}</p>
           @endforelse
         </div>
+        @include('storefront.partials.join-seller-cta', ['ctaPlace' => 'home', 'ctaHeading' => 'h3'])
       </div>
     </section>

@@ -19,8 +19,11 @@
 })
 <footer class="border-t border-sage bg-olive text-white lg:min-h-[355px]">
     <div class="mx-auto flex w-full max-w-[1280px] flex-col gap-9 px-4 pb-8 pt-10 sm:gap-12 sm:pb-10 sm:pt-14 lg:px-8">
-        <div class="grid w-full grid-cols-2 gap-x-6 gap-y-9 sm:gap-10 lg:min-h-[159px] lg:grid-cols-5 lg:gap-12">
-            <div class="col-span-2 flex flex-col items-start gap-4 text-start lg:col-span-2">
+        {{-- JOIN-02: four link columns. Two per row below 1024px (as before, now 2 × 2); from 1024px the brand block
+             takes the first row and the four columns share the second; from 1280px all five share one row, as the
+             former brand + three columns did. --}}
+        <div class="grid w-full grid-cols-2 gap-x-6 gap-y-9 sm:gap-10 lg:min-h-[159px] lg:grid-cols-4 lg:gap-12 xl:grid-cols-6">
+            <div class="col-span-2 flex flex-col items-start gap-4 text-start lg:col-span-4 xl:col-span-2">
                 <div class="flex w-full items-center justify-start gap-3">
                     {{-- The site name is written right beside it: the logo adds nothing for assistive technology. --}}
                     <span class="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-[16px] bg-surface p-1 shadow-sm"><img src="{{ \App\Support\Storefront\HomepageMedia::url($siteSetting?->logoUrl(), 'assets/storefront/imgs/mcp/footer-logo.png') }}" alt="" class="h-[50px] w-[50px] object-cover"></span>
@@ -73,6 +76,24 @@
                     </ul>
                 </nav>
             @endforeach
+            {{-- JOIN-02: registration and sign-in for vendors and delivery drivers, to the existing routes. Interface texts
+                 (not the merchant's footer content), read without auto-creating rows with the approved label of the page
+                 language as the default (StorefrontFooterJoinTranslationSeeder); same column markup as above. --}}
+            @php($joinText = fn (string $key, string $ar, string $en): string => $footerText('Join_'.$key, app()->getLocale() === 'ar' ? $ar : $en))
+            @php($joinTitle = $joinText('Title', 'انضم إلى حرفة', 'Join Hirfah'))
+            <nav class="flex flex-col items-start gap-[14px] text-start" aria-label="{{ $joinTitle }}" data-footer-nav="join">
+                <h2 class="w-full text-start text-sm font-bold leading-5 tracking-[.35px] text-[#fde68a]"><span>{{ $joinTitle }}</span></h2>
+                <ul class="flex w-full flex-col gap-[1.5px] text-xs leading-4 text-white/75">
+                    @foreach ([
+                        ['vendor-register', route('vendor.register'), $joinText('Seller', 'انضم كبائع أو حرفي', 'Become a Seller')],
+                        ['vendor-login', route('vendor.login'), $joinText('Seller_Login', 'دخول البائعين', 'Seller Login')],
+                        ['delivery-driver-register', route('delivery-driver.register'), $joinText('Delivery_Partner', 'انضم كمندوب توصيل', 'Become a Delivery Partner')],
+                        ['delivery-driver-login', route('delivery-driver.login'), $joinText('Delivery_Partner_Login', 'دخول مندوبي التوصيل', 'Delivery Partner Login')],
+                    ] as [$joinKey, $joinUrl, $joinLabel])
+                        <li><a href="{{ $joinUrl }}" class="flex min-h-6 items-center justify-start gap-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage" data-footer-join="{{ $joinKey }}"><i class="h-1 w-1 rounded-full bg-[#fde68a]/50"></i><span>{{ $joinLabel }}</span></a></li>
+                    @endforeach
+                </ul>
+            </nav>
         </div>
         <div class="flex w-full flex-col gap-5 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <p class="text-start text-xs leading-4 text-white/70"><bdi>© {{ now()->year }}</bdi> <span dir="auto">{{ $siteName }}.</span> <span dir="auto">{{ $footer['copyright'] }}</span></p>

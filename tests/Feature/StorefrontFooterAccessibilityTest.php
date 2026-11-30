@@ -54,19 +54,20 @@ class StorefrontFooterAccessibilityTest extends TestCase
     {
         $this->seed(AdminSettingsTranslationSeeder::class);
 
-        foreach (['ar' => ['عن الموقع', 'روابط مفيدة', 'خدمة العملاء'], 'en' => ['About', 'Useful links', 'Customer service']] as $locale => $names) {
+        // JOIN-02: a fourth column, "Join Hirfah".
+        foreach (['ar' => ['عن الموقع', 'روابط مفيدة', 'خدمة العملاء', 'انضم إلى حرفة'], 'en' => ['About', 'Useful links', 'Customer service', 'Join Hirfah']] as $locale => $names) {
             $footer = $this->footer($locale);
             preg_match_all('#<nav class="[^"]*" aria-label="([^"]+)" data-footer-nav="[a-z_]+">\s*(?:\{\{--.*?--\}\}\s*)?<h2 #su', $footer, $navs);
             $this->assertSame($names, $navs[1], $locale);
-            $this->assertSame(3, substr_count($footer, '<h2 '));
+            $this->assertSame(4, substr_count($footer, '<h2 '));
             $this->assertStringNotContainsString('<h3', $footer);
         }
 
         $footer = $this->footer('ar');
-        // Ten column links, each at least 24px high (min-h-6) with the sage focus ring; the rhythm is unchanged
-        // (24px + 1.5px gap = the former 16px line + 9.5px gap).
-        $this->assertSame(10, substr_count($footer, 'class="flex min-h-6 items-center justify-start gap-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"'));
-        $this->assertSame(3, substr_count($footer, '<ul class="flex w-full flex-col gap-[1.5px] text-xs leading-4 text-white/75">'));
+        // Fourteen column links (ten, plus JOIN-02's four), each at least 24px high (min-h-6) with the sage focus ring;
+        // the rhythm is unchanged (24px + 1.5px gap = the former 16px line + 9.5px gap).
+        $this->assertSame(14, substr_count($footer, 'class="flex min-h-6 items-center justify-start gap-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"'));
+        $this->assertSame(4, substr_count($footer, '<ul class="flex w-full flex-col gap-[1.5px] text-xs leading-4 text-white/75">'));
     }
 
     public function test_contrast_focus_logo_and_social_links(): void

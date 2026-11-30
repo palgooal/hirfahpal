@@ -10,6 +10,34 @@
             الخليل ونابلس إلى بابك مباشرة</p>
         </div>
         <div class="hidden shrink-0 items-center gap-5 md:flex">
+          {{-- JOIN-01: the links to the existing vendor and delivery driver registration pages. From xl (1280px) only: below
+               that the tagline leaves no room for them, and mobile is JOIN-03. Texts are read without auto-creating rows,
+               with the approved label of the page language as the default (StorefrontTopBarTranslationSeeder). The icons
+               are the storefront's own SVGs used as masks, so they take the link colour. --}}
+          @php($joinText = function (string $key, string $ar, string $en): string {
+              $autoCreate = config('palgoals-locale.auto_create');
+              config(['palgoals-locale.auto_create' => false]);
+
+              try {
+                  return t('storefront.Top_Bar_Join_'.$key, app()->getLocale() === 'ar' ? $ar : $en);
+              } finally {
+                  config(['palgoals-locale.auto_create' => $autoCreate]);
+              }
+          })
+          <div class="hidden items-center gap-4 xl:flex" data-join-links>
+            @foreach ([
+                ['vendor', route('vendor.register'), 'arrival-shop.svg', $joinText('Seller', 'انضم كبائع أو حرفي', 'Become a Seller')],
+                ['delivery-driver', route('delivery-driver.register'), 'trust-truck.svg', $joinText('Delivery_Partner', 'انضم كمندوب توصيل', 'Become a Delivery Partner')],
+            ] as [$joinKey, $joinUrl, $joinIcon, $joinLabel])
+              <a href="{{ $joinUrl }}" data-join-link="{{ $joinKey }}"
+                class="flex items-center gap-1.5 whitespace-nowrap rounded-sm text-[11px] font-medium leading-4 text-ink underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                <span aria-hidden="true" class="h-3 w-3 shrink-0 bg-current"
+                  style="mask: url('{{ asset('assets/storefront/imgs/mcp/'.$joinIcon) }}') center / contain no-repeat; -webkit-mask: url('{{ asset('assets/storefront/imgs/mcp/'.$joinIcon) }}') center / contain no-repeat;"></span>
+                <span>{{ $joinLabel }}</span>
+              </a>
+            @endforeach
+          </div>
+          <span class="hidden text-[11px] leading-4 xl:inline" aria-hidden="true">|</span>
           <div class="flex items-center gap-1.5">
             <img src="{{ asset('assets/storefront/imgs/mcp/header-lock.svg') }}" alt="" class="h-[12.656px] w-[9.687px]">
             <span class="text-[11px] leading-4">دفع آمن أو عند الاستلام</span>

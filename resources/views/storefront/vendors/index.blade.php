@@ -77,6 +77,9 @@
           <span>مسح البحث</span>
         </button>
       </div>
+
+      {{-- JOIN-04: after the listing and its empty state, outside both (the search never hides it). --}}
+      @include('storefront.partials.join-seller-cta', ['ctaPlace' => 'vendors', 'ctaHeading' => 'h2'])
     </div>
   </section>
 </main>
