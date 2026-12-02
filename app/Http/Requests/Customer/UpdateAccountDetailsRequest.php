@@ -24,12 +24,7 @@ class UpdateAccountDetailsRequest extends FormRequest
                 'max:255',
                 Rule::unique('customers', 'email')->ignore($customer?->id),
             ],
-            'phone' => [
-                'required',
-                'string',
-                'max:32',
-                Rule::unique('customers', 'phone')->ignore($customer?->id),
-            ],
+            'phone' => ['required', 'string', 'max:32'],
         ];
     }
 }

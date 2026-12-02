@@ -32,6 +32,27 @@ class MultiGuardAccountsTest extends TestCase
         $this->assertAuthenticatedAs($customer, 'customer');
     }
 
+    public function test_customer_can_login_by_a_phone_number_shared_with_another_customer(): void
+    {
+        Customer::factory()->create([
+            'email' => 'first@example.com',
+            'phone' => '0591000001',
+            'password' => 'first-password',
+        ]);
+        $customer = Customer::factory()->create([
+            'email' => 'second@example.com',
+            'phone' => '0591000001',
+            'password' => 'second-password',
+        ]);
+
+        $this->post(route('customer.login.store'), [
+            'login' => '0591000001',
+            'password' => 'second-password',
+        ])->assertRedirect(route('customer.dashboard'));
+
+        $this->assertAuthenticatedAs($customer, 'customer');
+    }
+
     public function test_vendor_can_login_with_vendor_guard(): void
     {
         $vendor = Vendor::factory()->approved()->create([

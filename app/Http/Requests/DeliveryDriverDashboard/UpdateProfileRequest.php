@@ -16,11 +16,9 @@ class UpdateProfileRequest extends FormRequest
 
     public function rules(): array
     {
-        $driverId = $this->user('delivery_driver')->id;
-
         return [
             'name' => ['sometimes', 'string', 'max:255'],
-            'phone' => ['sometimes', 'string', 'max:30', Rule::unique('delivery_drivers', 'phone')->ignore($driverId)],
+            'phone' => ['sometimes', 'string', 'max:30'],
             'vehicle_type' => ['nullable', 'string', 'max:255'],
             'vehicle_plate' => ['nullable', 'string', 'max:255'],
             'governorate_id' => ['nullable', 'integer', Rule::exists('governorates', 'id')],

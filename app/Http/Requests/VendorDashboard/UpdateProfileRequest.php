@@ -28,7 +28,7 @@ class UpdateProfileRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['sometimes', 'nullable', 'email', 'max:255', $this->uniqueAcrossAccountTables('email', $vendor?->id)],
-            'phone' => ['sometimes', 'required', 'string', 'max:30', $this->uniqueAcrossAccountTables('phone', $vendor?->id)],
+            'phone' => ['sometimes', 'required', 'string', 'max:30'],
             // MYSTORE-MEDIA-01B: image paths are never taken from this request. The store logo is chosen from the
             // vendor's own media library (vendor.dashboard.profile.logo.update); the cover has no vendor endpoint (its
             // upload was retired in MYSTORE-SEC-02B; a stored value is kept), and the avatar is set by an admin

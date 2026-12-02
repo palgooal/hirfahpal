@@ -85,14 +85,18 @@ class GuardLoginService
             $query = $constraint($query) ?? $query;
         }
 
+        // A phone is a shared contact detail, so more than one account may have
+        // it. Match the supplied password among the eligible accounts instead
+        // of authenticating whichever matching row happens to be returned first.
         $user = $query
             ->where(function (Builder $builder) use ($login): void {
                 $builder->where('email', $login)
                     ->orWhere('phone', $login);
             })
-            ->first();
+            ->get()
+            ->first(fn (Authenticatable $account): bool => Hash::check($password, $account->password));
 
-        if (! $user || ! Hash::check($password, $user->password)) {
+        if (! $user) {
             throw ValidationException::withMessages([
                 $errorField => __('auth.failed'),
             ]);

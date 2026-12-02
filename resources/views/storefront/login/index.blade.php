@@ -20,7 +20,9 @@
         <span class="flex h-14 w-14 items-center justify-center rounded-[16px] bg-surface p-1 shadow-sm">
           <img src="{{ asset('assets/storefront/imgs/mcp/header-logo.png') }}" alt="شعار حرفة" class="h-11 w-11 object-cover">
         </span>
-        <h1 class="mt-2 text-2xl font-bold leading-8 text-ink">أهلاً بك في حرفة</h1>
+        <h1 class="mt-2 text-2xl font-bold leading-8 text-ink">
+          {{ $showRegister ? 'إنشاء حساب مشتري' : 'تسجيل الدخول كمشتري' }}
+        </h1>
         <p class="text-sm leading-6 text-muted">سجّل دخولك أو أنشئ حساباً جديداً لمتابعة طلباتك ودعم الحرفيين مباشرة.</p>
       </div>
 

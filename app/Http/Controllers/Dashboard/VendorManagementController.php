@@ -73,7 +73,7 @@ class VendorManagementController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', $this->uniqueAcrossAccountTables('email')],
-            'phone' => ['required', 'string', 'max:30', $this->uniqueAcrossAccountTables('phone')],
+            'phone' => ['required', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'status' => ['required', Rule::in(['active', 'pending', 'blocked'])],
             'store_name' => ['required', 'string', 'max:255'],

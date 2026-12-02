@@ -68,7 +68,9 @@ if ($) {
         }
 
         $('input[name="addressChoice"]').on('change', function () {
-            $('#newAddressForm').toggleClass('hidden', $(this).val() !== 'new');
+            const isNewAddress = $(this).val() === 'new';
+            $('#newAddressForm').toggleClass('hidden', !isNewAddress);
+            $('[data-add-address]').attr('aria-expanded', isNewAddress ? 'true' : 'false');
         });
 
         // UAT-07: the new address's city follows its governorate (the same module as the address book).
@@ -84,6 +86,16 @@ if ($) {
 
             $('.address-card').removeClass('border-olive bg-olive/5 shadow-card').addClass('border-line bg-surface');
             $(this).removeClass('border-line bg-surface').addClass('border-olive bg-olive/5 shadow-card');
+        });
+
+        $('[data-add-address]').on('click', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const $newAddressOption = $('[data-new-address-option]');
+            $('#addressChoiceNew').prop('checked', true).trigger('change');
+            $('.address-card').removeClass('border-olive bg-olive/5 shadow-card').addClass('border-line bg-surface');
+            $newAddressOption.removeClass('border-line bg-surface').addClass('border-olive bg-olive/5 shadow-card').trigger('focus');
         });
 
         $('.payment-card').on('click keydown', function (event) {

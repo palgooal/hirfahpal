@@ -41,6 +41,9 @@ class CartController extends Controller
         $data = $request->validate([
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'quantity' => ['required', 'integer', 'min:1'],
+            // The product detail page submits the quantity the customer chose. Card buttons omit this and add one
+            // more unit, which keeps their quick-add behavior unchanged.
+            'replace_quantity' => ['sometimes', 'boolean'],
         ], $request->expectsJson() ? [] : self::FORM_MESSAGES);
 
         if (! $request->expectsJson() && ! Product::query()->sellable()->whereKey($data['product_id'])->exists()) {
@@ -66,7 +69,9 @@ class CartController extends Controller
                 'product_id' => $product->id,
             ]);
 
-            $nextQuantity = ($item->exists ? $item->quantity : 0) + $data['quantity'];
+            $nextQuantity = $request->boolean('replace_quantity')
+                ? $data['quantity']
+                : ($item->exists ? $item->quantity : 0) + $data['quantity'];
             $available = $product->availableStockQuantity();
             if ($available < $nextQuantity && ! $request->expectsJson()) {
                 return $this->refuseForm($request, 'لا يمكن إضافة هذه الكمية: في سلتك '.$item->quantity.' من هذا المنتج، والمتوفر حالياً: '.$available.'.');

@@ -30,7 +30,7 @@ class CreateAccountUser
 
         $rules = [
             'full_name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:30', $this->uniqueAcrossAccountTables('phone')],
+            'phone' => ['required', 'string', 'max:30'],
             'email' => ['required', 'string', 'email', 'max:255', $this->uniqueAcrossAccountTables('email')],
             'password' => $this->passwordRules(),
             'terms' => ['accepted'],

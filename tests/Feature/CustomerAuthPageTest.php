@@ -80,8 +80,6 @@ class CustomerAuthPageTest extends TestCase
         foreach ([
             'customer email taken' => ['email', [], fn () => Customer::factory()->create(['email' => 'new-customer@example.com'])],
             'email of another account type' => ['email', [], fn () => Admin::factory()->create(['email' => 'new-customer@example.com'])],
-            'customer phone taken' => ['phone', [], fn () => Customer::factory()->create(['phone' => '0594999111'])],
-            'phone of another account type' => ['phone', [], fn () => Vendor::factory()->create(['phone' => '0594999111'])],
             'password under 8 characters' => ['password', ['password' => 'short12', 'password_confirmation' => 'short12'], null],
             'confirmation mismatch' => ['password', ['password_confirmation' => 'other-password'], null],
             'terms not accepted' => ['terms', ['terms' => null], null],
@@ -119,6 +117,18 @@ class CustomerAuthPageTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertAuthenticatedAs(Customer::where('email', 'new-customer@example.com')->sole(), 'customer');
+    }
+
+    public function test_customer_registration_allows_a_phone_number_used_by_another_account(): void
+    {
+        Customer::factory()->create(['phone' => '0594999111']);
+        Vendor::factory()->create(['phone' => '0594999111']);
+
+        $this->post(route('customer.register.store'), $this->registration())
+            ->assertRedirect(route('customer.dashboard'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, Customer::where('phone', '0594999111')->count());
     }
 
     public function test_login_errors_stay_in_the_login_panel(): void

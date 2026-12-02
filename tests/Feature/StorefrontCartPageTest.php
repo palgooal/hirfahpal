@@ -57,4 +57,31 @@ class StorefrontCartPageTest extends TestCase
         $this->from(route('cart'))->post(route('customer.cart.items.update', $item), ['_method' => 'PATCH', 'quantity' => 2])->assertRedirect(route('cart'));
         $this->assertSame(2, $item->fresh()->quantity);
     }
+
+    public function test_product_page_quantity_replaces_an_existing_line_and_keeps_cart_and_checkout_totals_in_sync(): void
+    {
+        $customer = Customer::factory()->create();
+        $product = $this->storefrontProduct('priced-product', attributes: ['price' => 320]);
+
+        $this->actingAs($customer, 'customer')
+            ->postJson(route('customer.cart.items.store'), ['product_id' => $product->id, 'quantity' => 1])
+            ->assertCreated();
+
+        // The detail page sends replace_quantity, so choosing two pieces means exactly two,
+        // even if the customer already has a line for this product in the active cart.
+        $this->from(route('shop.products.show', $product))
+            ->post(route('customer.cart.items.store'), [
+                'product_id' => $product->id,
+                'quantity' => 2,
+                'replace_quantity' => 1,
+            ])
+            ->assertRedirect(route('shop.products.show', $product));
+
+        $item = $customer->carts()->firstOrFail()->items()->sole();
+        $this->assertSame(2, $item->quantity);
+        $this->assertSame('320.00', $item->unit_price);
+
+        $this->get(route('cart'))->assertOk()->assertViewHas('subtotal', 640.0)->assertSee('640.00 ILS');
+        $this->get(route('customer.checkout.show'))->assertOk()->assertViewHas('subtotal', 640.0)->assertSee('640.00 ILS');
+    }
 }

@@ -56,16 +56,18 @@
             </label>
 @endforeach
 
-            <label tabindex="0"
+            <div tabindex="0" data-new-address-option
               class="address-card cursor-pointer rounded-[16px] border border-line bg-surface p-4 text-start transition-colors hover:border-olive/50">
-              <input type="radio" name="addressChoice" value="new" class="sr-only" @checked(old('addressChoice', $addresses->isEmpty() ? 'new' : null) === 'new')>
-              <span class="flex items-center justify-between gap-3">
-                <strong class="text-base font-bold leading-6 text-ink">إضافة عنوان جديد</strong>
-                <span class="flex h-7 w-7 items-center justify-center rounded-full border border-line text-muted"><i
-                    data-lucide="plus" class="h-4 w-4"></i></span>
-              </span>
-              <span class="mt-3 block text-sm leading-6 text-muted">استخدم هذا الخيار لإدخال اسم مستلم ومدينة ووصف واضح للعنوان.</span>
-            </label>
+              <input id="addressChoiceNew" type="radio" name="addressChoice" value="new" class="sr-only" @checked(old('addressChoice', $addresses->isEmpty() ? 'new' : null) === 'new')>
+              <button type="button" data-add-address aria-controls="newAddressForm" aria-expanded="{{ old('addressChoice', $addresses->isEmpty() ? 'new' : null) === 'new' ? 'true' : 'false' }}" class="block w-full text-start">
+                <span class="flex items-center justify-between gap-3">
+                  <strong class="text-base font-bold leading-6 text-ink">إضافة عنوان جديد</strong>
+                  <span class="flex h-7 w-7 items-center justify-center rounded-full border border-line text-muted"><i
+                      data-lucide="plus" class="h-4 w-4"></i></span>
+                </span>
+                <span class="mt-3 block text-sm leading-6 text-muted">استخدم هذا الخيار لإدخال اسم مستلم ومدينة ووصف واضح للعنوان.</span>
+              </button>
+            </div>
           </div>
           @error('customer_address_id')<p id="checkout-address-error" class="mt-3 text-sm font-semibold text-[#A13D2B]">{{ $message }}</p>@enderror
 

@@ -27,7 +27,9 @@ class StorefrontCheckoutPageTest extends TestCase
         $this->actingAs($customer, 'customer')->postJson(route('customer.cart.items.store'), ['product_id' => $product->id, 'quantity' => 2])->assertCreated();
         $this->get(route('customer.checkout.show'))->assertOk()->assertSee('Real street')->assertDontSee('Foreign private street')
             ->assertSee('test-product')->assertSee('50.00 ILS')->assertSee('id="checkoutForm"', false)
-            ->assertSee('id="finalConfirmButton" type="submit"', false);
+            ->assertSee('id="finalConfirmButton" type="submit"', false)
+            ->assertSee('data-add-address', false)->assertSee('id="addressChoiceNew"', false)
+            ->assertSee('aria-controls="newAddressForm"', false);
     }
 
     public function test_new_address_checkout_persists_address_order_and_stock_reservations(): void

@@ -170,11 +170,13 @@ foreach (AccountGuard::all() as $accountType => $account) {
 
                     Route::get('/register', [AccountRegisteredUserController::class, 'create'])
                         ->name('register')
-                        ->defaults('account_type', $accountType);
+                        ->defaults('account_type', $accountType)
+                        ->middleware('registration.guest');
 
                     Route::post('/register', [AccountRegisteredUserController::class, 'store'])
                         ->name('register.store')
                         ->defaults('account_type', $accountType)
+                        ->middleware('registration.guest')
                         ->middleware('throttle:account-register');
 
                     Route::get('/forgot-password', [AccountPasswordResetLinkController::class, 'create'])

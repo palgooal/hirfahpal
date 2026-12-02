@@ -168,17 +168,15 @@ class InitialAdminProvisioningTest extends TestCase
         $this->assertSame($before, $existing->fresh()->getAttributes());
     }
 
-    public function test_duplicate_phone_is_refused_without_mutation(): void
+    public function test_duplicate_phone_is_allowed_when_email_is_new(): void
     {
-        $existing = $this->createAdmin('someone@example.com', '0591234567');
-        $before = $existing->fresh()->getAttributes();
+        $this->createAdmin('someone@example.com', '0591234567');
 
-        $this->artisan('admin:create-super', self::IDENTITY)
-            ->expectsOutputToContain('already exists; nothing was changed')
-            ->assertFailed();
+        [$code] = $this->runWithStdin(self::IDENTITY + ['--password-stdin' => true, '--yes' => true], self::PASSWORD);
 
-        $this->assertSame(1, Admin::count());
-        $this->assertSame($before, $existing->fresh()->getAttributes());
+        $this->assertSame(0, $code);
+        $this->assertSame(2, Admin::count());
+        $this->assertSame('0591234567', Admin::where('email', 'owner@example.com')->sole()->phone);
     }
 
     public function test_existing_ordinary_admin_is_not_silently_promoted(): void
@@ -254,7 +252,7 @@ class InitialAdminProvisioningTest extends TestCase
 
     public function test_additional_does_not_bypass_duplicate_or_password_validation(): void
     {
-        $this->createAdmin('existing-super@example.com', '0591234567', superAdmin: true);
+        $this->createAdmin('owner@example.com', '0590000001', superAdmin: true);
 
         [$duplicate] = $this->runWithStdin(self::IDENTITY + ['--password-stdin' => true, '--yes' => true, '--additional' => true], self::PASSWORD);
         [$weak] = $this->runWithStdin(['--name' => 'Other', '--email' => 'other@example.com', '--phone' => '0597777777', '--password-stdin' => true, '--yes' => true, '--additional' => true], 'short7');

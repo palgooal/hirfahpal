@@ -78,7 +78,7 @@ class CreateSuperAdmin extends Command
                 ]);
             });
         } catch (UniqueConstraintViolationException) {
-            $this->error('An admin with this email or phone already exists; nothing was created.');
+            $this->error('An admin with this email already exists; nothing was created.');
 
             return self::FAILURE;
         }
@@ -129,14 +129,13 @@ class CreateSuperAdmin extends Command
     {
         $existing = Admin::query()
             ->where('email', $identity['email'])
-            ->orWhere('phone', $identity['phone'])
             ->get();
 
         if ($existing->isEmpty()) {
             return false;
         }
 
-        $this->error('An admin with this email or phone already exists; nothing was changed.');
+        $this->error('An admin with this email already exists; nothing was changed.');
         $this->table(
             ['ID', 'Name', 'Email', 'Phone', 'Status', 'Super admin'],
             $existing->map(fn (Admin $admin) => [

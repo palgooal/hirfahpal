@@ -38,7 +38,7 @@
         </div>
 
         <section class="rounded-[20px] border border-line bg-surface p-5 shadow-card sm:p-8" aria-labelledby="admin-login-title">
-          <h1 id="admin-login-title" class="text-2xl font-bold leading-8 text-ink">{{ t('dashboard.Welcome_Back', 'Welcome back') }}</h1>
+          <h1 id="admin-login-title" class="text-2xl font-bold leading-8 text-ink">تسجيل دخول الإدارة</h1>
           <p class="mt-2 text-sm leading-6 text-muted">{{ t('dashboard.Admin_Login_Description', 'Sign in to access the Hirfah admin panel.') }}</p>
 
           @if (session('status'))

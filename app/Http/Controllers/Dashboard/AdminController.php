@@ -63,7 +63,7 @@ class AdminController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', 'unique:admins,email'],
-            'phone' => ['required', 'string', 'max:30', 'unique:admins,phone'],
+            'phone' => ['required', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'status' => ['required', Rule::in(['active', 'pending', 'blocked'])],
             'super_admin' => ['nullable', 'boolean'],
@@ -115,7 +115,7 @@ class AdminController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('admins', 'email')->ignore($admin->id)],
-            'phone' => ['required', 'string', 'max:30', Rule::unique('admins', 'phone')->ignore($admin->id)],
+            'phone' => ['required', 'string', 'max:30'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'status' => [$restrictedSelfEdit ? 'sometimes' : 'required', Rule::in(['active', 'pending', 'blocked'])],
             'super_admin' => ['nullable', 'boolean'],
