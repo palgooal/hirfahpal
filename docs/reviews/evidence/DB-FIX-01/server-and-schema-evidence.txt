@@ -1,0 +1,46 @@
+== server identity
+VERSION()	@@port	@@bind_address	@@datadir	@@character_set_server	@@collation_server
+11.4.14-MariaDB	3307	127.0.0.1	{TEMP_DIR}\\data\\	utf8mb4	utf8mb4_unicode_ci
+Database
+hirfah_fk_test_mariadb01
+information_schema
+mysql
+performance_schema
+sys
+test
+== test DB final state: phone/email indexes
+TABLE_NAME	INDEX_NAME	NON_UNIQUE	cols
+admins	admins_email_unique	0	email
+admins	admins_phone_lookup_index	1	phone
+admins	PRIMARY	0	id
+customers	customers_email_unique	0	email
+customers	customers_phone_lookup_index	1	phone
+customers	PRIMARY	0	id
+delivery_drivers	delivery_drivers_email_unique	0	email
+delivery_drivers	delivery_drivers_phone_lookup_index	1	phone
+delivery_drivers	PRIMARY	0	id
+users	PRIMARY	0	id
+users	users_email_unique	0	email
+users	users_phone_lookup_index	1	phone
+vendors	PRIMARY	0	id
+vendors	vendors_email_unique	0	email
+vendors	vendors_phone_lookup_index	1	phone
+migration	batch
+2026_12_02_000000_drop_unique_indexes_from_account_phones	1
+*************************** 1. row ***************************
+           id: 1
+  select_type: SIMPLE
+        table: customers
+         type: index_merge
+possible_keys: customers_email_unique,customers_phone_lookup_index
+          key: customers_email_unique,customers_phone_lookup_index
+      key_len: 1023,1022
+          ref: NULL
+         rows: 2
+        Extra: Using union(customers_email_unique,customers_phone_lookup_index); Using where
+== server log warnings/errors
+2026-12-05 16:13:09 0 [Warning] 'user' entry 'root@{HOSTNAME}' ignored in --skip-name-resolve mode.
+2026-12-05 16:13:09 0 [Warning] 'proxies_priv' entry '@% root@{HOSTNAME}' ignored in --skip-name-resolve mode.
+== sha256
+9d9b410eb7b65f6616f29d933d76ee90cf7af4ba179a2d437e0f09f5bf6650df  ./mariadb-11.4.14-winx64.zip
+9d9b410eb7b65f6616f29d933d76ee90cf7af4ba179a2d437e0f09f5bf6650df *mariadb-11.4.14-winx64.zip

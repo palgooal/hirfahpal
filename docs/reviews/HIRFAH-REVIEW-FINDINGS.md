@@ -18,7 +18,7 @@ This document is a review log intended for handoff to the **Palgoals Backend Tea
 
 **Terminology.** In review-decision rounds, "approved" / "decided" means **approved as a review recommendation** by this review workstream. It does not mean implemented by, or accepted by, the Palgoals Backend Team unless a finding states so explicitly. Where a finding cites an "approved" VEN-BE-020 rule or lifecycle, read it as the proposed Phase 1 contract below.
 
-**Historical exceptions.** Before this ownership boundary was clarified, some Backend changes were already made in the current working tree during earlier review work. They are marked **IMPLEMENTED & VERIFIED** on their findings (VEN-BE-001, VEN-BE-002, VEN-BE-019). VEN-BE-010 is a later, limited integration exception of the same kind: the vendor dashboard route split completed by the Vendor Auth/Frontend workstream (VUI-01C) to finish the vendor auth/approval flow. Two later Backend changes were made by the customer-account workstream with the project owner's explicit approval and are committed on branch `feature/customer-auth-order-address`: **ORD-BE-001** (immutable order delivery-address snapshot, commit `3b4e0d4`), implemented and verified on SQLite and on an isolated MySQL database and marked **IMPLEMENTED & VERIFIED**; and the **customer-specific part of ADM-BE-001** (customer reset emails now link to `customer.password.reset`, CUSTOMER-AUTH-B2-01, commit `6f7048e`), implemented and verified while ADM-BE-001 itself stays **OPEN** for the admin and delivery-driver reset links. Both remain subject to Palgoals Backend Team review. **VEN-BE-032** (deterministic vendor orders pagination order, ORD-01A) is a later narrow exception of the same kind: the project owner explicitly approved the Vendor Dashboard frontend workstream to change only the ordering of the vendor orders index query (`->latest()->latest('id')`). Implemented and verified in ORD-01; it is marked **IMPLEMENTED & VERIFIED** and remains subject to Palgoals Backend Team review. The exception covers nothing else: no lifecycle, authorization, response-contract or schema change, and not the Admin or customer order lists. **ORD-02A step 1** is a further narrow exception approved by the project owner: one new route and one controller method serving the vendor order details page from an explicit minimal whitelist (recorded in VEN-BE-023's Resolution Notes); existing endpoints are unchanged and VEN-BE-023 stays **OPEN**. **VEN-BE-023 (E2-MVP)** is a later narrow exception approved by the project owner: every vendor endpoint named in the finding returns an explicit allowlist (recorded in VEN-BE-023's Resolution Notes); it is marked **IMPLEMENTED & VERIFIED** (**PASS**) and remains subject to Palgoals Backend Team review. **VEN-BE-020 slice 1** is a further narrow exception approved by the project owner: the vendor's own Preparing and Ready actions follow SRS §4.5 one step at a time (recorded in VEN-BE-020's Resolution Notes); Admin, driver, customer and parent-order behavior is unchanged and VEN-BE-020 stays **OPEN**. **VEN-BE-020 slice 2A** is a further narrow exception approved by the project owner: Admin driver assignment is refused before Ready for Delivery and after delivery, under a vendor order row lock (recorded in VEN-BE-020's Resolution Notes); reassignment, driver, customer and parent-order behavior is unchanged, ADM-BE-004 and VEN-BE-020 stay **OPEN**. **VEN-BE-020 slice 2B-1** is a further narrow exception approved by the project owner: Admin assignment and the driver actions lock the vendor order, then the assignment, and the driver actions re-check ownership on the locked row (recorded in VEN-BE-020's Resolution Notes); allowed actions and statuses are unchanged and VEN-BE-020 stays **OPEN**. Other Backend-adjacent changes in the working tree only support the approved Vendor Auth UI screens (vendor view selection in `AccountGuard` and the account auth controllers, `VendorAuthTranslationSeeder`, the `vendor-auth.css` Vite entry); they are not fixes for any finding.
+**Historical exceptions.** Before this ownership boundary was clarified, some Backend changes were already made in the current working tree during earlier review work. They are marked **IMPLEMENTED & VERIFIED** on their findings (VEN-BE-001, VEN-BE-002, VEN-BE-019). VEN-BE-010 is a later, limited integration exception of the same kind: the vendor dashboard route split completed by the Vendor Auth/Frontend workstream (VUI-01C) to finish the vendor auth/approval flow. Two later Backend changes were made by the customer-account workstream with the project owner's explicit approval and are committed on branch `feature/customer-auth-order-address`: **ORD-BE-001** (immutable order delivery-address snapshot, commit `3b4e0d4`), implemented and verified on SQLite and on an isolated MySQL database and marked **IMPLEMENTED & VERIFIED**; and the **customer-specific part of ADM-BE-001** (customer reset emails now link to `customer.password.reset`, CUSTOMER-AUTH-B2-01, commit `6f7048e`), implemented and verified while ADM-BE-001 itself stays **OPEN** for the admin and delivery-driver reset links. Both remain subject to Palgoals Backend Team review. **VEN-BE-032** (deterministic vendor orders pagination order, ORD-01A) is a later narrow exception of the same kind: the project owner explicitly approved the Vendor Dashboard frontend workstream to change only the ordering of the vendor orders index query (`->latest()->latest('id')`). Implemented and verified in ORD-01; it is marked **IMPLEMENTED & VERIFIED** and remains subject to Palgoals Backend Team review. The exception covers nothing else: no lifecycle, authorization, response-contract or schema change, and not the Admin or customer order lists. **ORD-02A step 1** is a further narrow exception approved by the project owner: one new route and one controller method serving the vendor order details page from an explicit minimal whitelist (recorded in VEN-BE-023's Resolution Notes); existing endpoints are unchanged and VEN-BE-023 stays **OPEN**. **VEN-BE-023 (E2-MVP)** is a later narrow exception approved by the project owner: every vendor endpoint named in the finding returns an explicit allowlist (recorded in VEN-BE-023's Resolution Notes); it is marked **IMPLEMENTED & VERIFIED** (**PASS**) and remains subject to Palgoals Backend Team review. **VEN-BE-020 slice 1** is a further narrow exception approved by the project owner: the vendor's own Preparing and Ready actions follow SRS §4.5 one step at a time (recorded in VEN-BE-020's Resolution Notes); Admin, driver, customer and parent-order behavior is unchanged and VEN-BE-020 stays **OPEN**. **VEN-BE-020 slice 2A** is a further narrow exception approved by the project owner: Admin driver assignment is refused before Ready for Delivery and after delivery, under a vendor order row lock (recorded in VEN-BE-020's Resolution Notes); reassignment, driver, customer and parent-order behavior is unchanged, ADM-BE-004 and VEN-BE-020 stay **OPEN**. **DB-FIX-01** is a further narrow exception approved by the project owner: the pending account-phone migration was corrected (discovered index names, plain phone lookup indexes, guarded rollback) and verified on SQLite, MySQL 8.4.3 and MariaDB 11.4.14; it is marked **IMPLEMENTED & VERIFIED** (**PASS**), production deployment is pending, and authentication behavior and the phone duplication policy are unchanged (recorded in DB-FIX-01 and `docs/reviews/DB-FIX-01-CLOSURE.md`). **VEN-BE-020 slice 2B-1** is a further narrow exception approved by the project owner: Admin assignment and the driver actions lock the vendor order, then the assignment, and the driver actions re-check ownership on the locked row (recorded in VEN-BE-020's Resolution Notes); allowed actions and statuses are unchanged and VEN-BE-020 stays **OPEN**. Other Backend-adjacent changes in the working tree only support the approved Vendor Auth UI screens (vendor view selection in `AccountGuard` and the account auth controllers, `VendorAuthTranslationSeeder`, the `vendor-auth.css` Vite entry); they are not fixes for any finding.
 
 ### Maturity labels
 
@@ -57,6 +57,7 @@ This applies in particular to Orders, Finance, Reports, media upload, Returns, D
 | `ADM-BE-###` | Admin Backend |
 | `ADM-UI-###` | Admin UI |
 | `ORD-BE-###` | Order Backend |
+| `DB-FIX-##` | Database fix |
 | `SEC-###` | Security |
 | `SRS-###` | SRS/Implementation discrepancy |
 
@@ -108,14 +109,15 @@ This applies in particular to Orders, Finance, Reports, media upload, Returns, D
 | [ADM-BE-006](#adm-be-006--admin-can-attach-a-header-only-vendor-order-to-an-existing-customer-order) | Admin Backend | Admin can attach a header-only vendor order to an existing customer order | MEDIUM | OPEN |
 | [ADM-BE-007](#adm-be-007--admin-generic-vendororder-creation-can-bypass-the-approved-lifecycle) | Admin Backend | Admin generic VendorOrder creation can bypass the approved lifecycle | HIGH | OPEN |
 | [ORD-BE-001](#ord-be-001--order-delivery-address-is-a-live-reference-to-the-customers-saved-address) | Order Backend | Order delivery address is a live reference to the customer's saved address | HIGH | PASS |
+| [DB-FIX-01](#db-fix-01--account-phone-migration-fails-on-the-legacy-customers-index-name) | Database fix | Account phone migration fails on the legacy customers index name | HIGH | PASS (Accepted & Verified; production deployment Pending) |
 | [SRS-001](#srs-001--vendor-reports-backend-is-missing) | SRS/Implementation discrepancy | Vendor reports backend is missing | HIGH | OPEN |
 
-**Totals: 41 findings**
+**Totals: 42 findings**
 
 | Priority | Count | | Status | Count |
 |---|---|---|---|---|
-| CRITICAL | 2 | | OPEN | 34 |
-| HIGH | 18 | | PASS | 6 |
+| CRITICAL | 2 | | OPEN | 33 |
+| HIGH | 19 | | PASS | 8 |
 | MEDIUM | 12 | | DEFERRED | 1 |
 | LOW | 5 | | | |
 | REVIEW | 4 | | | |
@@ -2385,6 +2387,50 @@ SRS v0.5 FR-CUS-016/017 (order and delivery tracking), FR-DEL-006 (the driver se
 - **Legacy development orders without backfill:** orders created before the migration (`delivery_address_source` NULL) fall back to the saved address marked `source = legacy_saved_address`, `is_historical = false`, or `legacy_missing` when it is gone; no backfill command exists.
 - **Verification:** SQLite in memory, final run on the committed state (GIT-COMMIT-05, 2026-10-19; identical on an isolated copy of the staged tree) — full suite **1352 tests: 1318 passed, 34 skipped, 0 failed**; the 34 skipped are the MySQL-only tests, including the four `OrderDeliveryAddressSnapshotMySqlTest` tests, which run only against an isolated MySQL database (`OrderDeliveryAddressSnapshotTest` 15, `OrderDeliveryAddressSnapshotMigrationTest` 6). Isolated MySQL 8.4.3, database `hirfah_fk_test_ordbe001` (MYSQL-VERIFY-04, 2026-10-18; no implementation, migration or test change since) — `OrderDeliveryAddressSnapshotMySqlTest` **4 passed, 76 assertions** (exact column types, indexes, keys `ON DELETE SET NULL`, one `ALTER` up/down, idempotent `up()`, partial and mistyped states refused, rollback refused for `checkout` and `none`, real checkout snapshot surviving city and governorate deletion).
 - **No development database migration executed:** the development database (`multi_vendor_commerce`) was compared with a baseline taken before the MySQL run and was identical (schema, 44 migrations, row counts); the snapshot migration is not recorded there. The migration has **not been executed on the development database**; running it there remains a separate step requiring approval.
+
+---
+
+### DB-FIX-01 — Account phone migration fails on the legacy customers index name
+
+- **ID:** DB-FIX-01
+- **Area:** Database fix
+- **Priority:** HIGH
+- **Status:** PASS — **Accepted & Verified** (2026-12-05); production deployment **Pending**
+- **Maturity:** IMPLEMENTED & VERIFIED — narrow exception approved by the project owner; not committed (the owner commits and pushes manually). Closure report: `docs/reviews/DB-FIX-01-CLOSURE.md`. It is still subject to Palgoals Backend Team review.
+- **Discovered During:** local `php artisan migrate` on the development database after baseline `54825d2`, 2026-12-05.
+
+**Current Behavior**
+Resolved. Before the fix, `2026_12_02_000000_drop_unique_indexes_from_account_phones` called `dropUnique(['phone'])`, which derives the name `{table}_phone_unique`. A `customers` table built by the historical chain (created as `owners`, then renamed) still carries `owners_phone_unique`, so the migration failed with `1091 Can't DROP 'customers_phone_unique'` after MySQL had already committed the drop on `users`, leaving the migration Pending in a partially applied state.
+
+**Expected Behavior**
+The migration removes the unique phone index on all five account tables whatever its actual name, recovers from a partially applied run, adds a plain phone index for login lookups, and rolls back safely without changing account data.
+
+**SRS / Architecture Reference**
+Phone is a shared contact detail, not an account identifier (phone duplication policy, `54825d2`); email and the primary key stay unique. Login looks accounts up by email or phone (`GuardLoginService::resolveUser`).
+
+**Related Routes / Files**
+- `database/migrations/2026_12_02_000000_drop_unique_indexes_from_account_phones.php` (corrected)
+- `tests/Feature/AccountPhoneUniqueMigrationTestCase.php`, `AccountPhoneUniqueMigrationSqliteTest.php`, `AccountPhoneUniqueMigrationMySqlTest.php`
+- `tests/Fixtures/migrations/legacy-owners/2026_07_07_100000_create_owners_table.php` (original `cbfc1ad` version, rebuilds the legacy index names)
+- `docs/reviews/DB-FIX-01-CLOSURE.md`, `docs/reviews/evidence/DB-FIX-01/`
+
+**Backend Guidance**
+- Index names are discovered with `Schema::getIndexes()`; only non-primary indexes made of `phone` alone are touched.
+- UP per table: drop the unique phone index and add `{table}_phone_lookup_index` (one `ALTER TABLE` on MySQL/MariaDB), reuse an existing plain single-column phone index instead of adding one, and skip whatever is already done.
+- DOWN: duplicate-phone preflight on all five tables before any DDL (refusal names tables and counts, never phone numbers; nothing changed); per table, remove only the owned `{table}_phone_lookup_index` and restore the historical unique name (`owners_phone_unique` on a legacy `customers`, otherwise `{table}_phone_unique`); already-restored tables are skipped.
+- Do not preview with `migrate --pretend` (index discovery returns nothing in pretend mode).
+
+**Acceptance Criteria**
+- DB-AC01 to DB-AC12 (fresh chain, legacy and standard names, partial-state recovery, repeated execution, duplicate phones accepted, email and unrelated indexes unchanged, rollback with and without duplicates, data unchanged, migration records consistent): **PASS** on SQLite, MySQL 8.4.3 and MariaDB 11.4.14.
+
+**Required Tests**
+- Done: 10 migration tests per engine through the real `migrate` / `migrate:rollback` commands. The MySQL/MariaDB class runs only against an isolated `hirfah_fk_test_*` database (`CATEGORY_FK_MYSQL_DATABASE`).
+
+**Resolution Notes**
+- **Verification (2026-12-05):** SQLite 10 passed (144 assertions); isolated MySQL 8.4.3 `hirfah_fk_test_dbfix01` 10 passed (175 assertions); isolated MariaDB 11.4.14 (official ZIP, SHA256 verified, `127.0.0.1:3307`) `hirfah_fk_test_mariadb01` 10 passed (175 assertions). Authentication and registration regression: 250 of 251 passed, 1 pre-existing failure. Pint clean. Red check: the original migration fails the legacy and partial-state scenarios.
+- **Development database:** migrated by the owner (556.83 ms, batch 27); read-only check shows one `{table}_phone_lookup_index` per table, no unique phone index, email unique indexes and primary keys intact.
+- **Production:** MariaDB 11.4.14 with the standard names (including `customers_phone_unique`), backup created and verified by the owner. Deployment **Pending**: deploy the code and run the migration together (code from `54825d2` accepts duplicate phones), per closure report §11.3.
+- **Not resolved here:** seven pre-existing test failures (`DB-FIX-01-PRE-01..07`) and the observations `DB-FIX-01-OBS-01..03` (login ambiguity when two accounts in one table share a phone and password; vendor notification routes missing from the approval-gate test list; translation rows created by the admin layout) are recorded as separate unresolved items in the closure report §9–§10.
 
 ---
 

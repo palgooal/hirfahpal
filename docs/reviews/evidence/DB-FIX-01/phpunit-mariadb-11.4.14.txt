@@ -1,0 +1,22 @@
+PHPUnit 11.5.56 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.27
+Configuration: {PROJECT_ROOT}\phpunit.xml
+
+..........                                                        10 / 10 (100%)
+
+Time: 02:04.639, Memory: 50.00 MB
+
+Account Phone Unique Migration My Sql (Tests\Feature\AccountPhoneUniqueMigrationMySql)
+ ✔ Db ac01 ac04 fresh chain succeeds and swaps the standard indexes
+ ✔ Db ac01 plain migrate from an empty database succeeds
+ ✔ Db ac02 ac03 upgrade from the historical schema removes owners phone unique
+ ✔ Db ac05 recovers from the partially applied state of the failed run
+ ✔ Db ac06 repeated execution is safe
+ ✔ Up reuses an existing plain phone index and down keeps it
+ ✔ Db ac07 ac08 duplicate phones are accepted and email stays unique
+ ✔ Db ac09 rollback restores the historical names
+ ✔ Db ac09 rollback finishes a partial rollback
+ ✔ Db ac10 ac11 ac12 rollback refuses duplicates before any schema change
+
+OK (10 tests, 175 assertions)
