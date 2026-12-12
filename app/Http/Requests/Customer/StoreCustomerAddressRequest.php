@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Customer;
 
 use App\Models\CustomerAddress;
+use App\Models\Governorate;
 use App\Support\Locations\LocationPair;
 use App\Support\Storefront\DeliveryAddressRules;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,6 +27,7 @@ class StoreCustomerAddressRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'region_id' => ['nullable', 'integer', 'exists:regions,id'],
             'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
             'city_id' => ['nullable', 'integer', 'exists:cities,id'],
             'label' => ['required', 'string', 'max:50'],
@@ -67,6 +69,13 @@ class StoreCustomerAddressRequest extends FormRequest
                     if (($value === null || $value === '') && ! $validator->errors()->has($field)) {
                         $validator->errors()->add($field, DeliveryAddressRules::MESSAGES["{$field}.required"]);
                     }
+                }
+
+                $regionId = $this->input('region_id');
+                $governorateId = $pair[LocationPair::GOVERNORATE];
+                if ($regionId !== null && $regionId !== '' && $governorateId !== null && $governorateId !== ''
+                    && ! Governorate::query()->whereKey($governorateId)->where('region_id', $regionId)->exists()) {
+                    $validator->errors()->add('governorate_id', 'المحافظة المختارة لا تتبع المنطقة المحددة.');
                 }
             },
         ];

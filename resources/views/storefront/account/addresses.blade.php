@@ -95,13 +95,18 @@
         // to the chosen governorate (data-governorate-id).
         $selectedGovernorate = (string) old('governorate_id', $editingAddress?->governorate_id);
         $selectedCity = (string) old('city_id', $editingAddress?->city_id);
+        $selectedRegion = (string) old('region_id', $governorates->firstWhere('id', (int) $selectedGovernorate)?->region_id);
         $unavailableGovernorate = $editingAddress?->governorate_id && ! $governorates->contains('id', $editingAddress->governorate_id) ? $editingAddress->governorate : null;
         $unavailableCity = $editingAddress?->city_id && ! $governorates->pluck('cities')->flatten()->contains('id', $editingAddress->city_id) ? $editingAddress->city : null;
       @endphp
       <label class="text-start sm:col-span-2">
+        <span class="mb-2 block text-sm font-semibold leading-5 text-ink">المنطقة</span>
+        <select id="address-region" name="region_id" required class="h-12 w-full rounded-[14px] border border-line bg-canvas px-4 text-sm outline-none transition-colors focus:border-olive"><option value="" @selected($selectedRegion === '')>— اختر المنطقة —</option>@foreach ($regions as $region)<option value="{{ $region->id }}" @selected($selectedRegion === (string) $region->id)>{{ $region->name }}</option>@endforeach</select>
+      </label>
+      <label class="text-start sm:col-span-2">
         <span class="mb-2 block text-sm font-semibold leading-5 text-ink">المحافظة</span>
         <select id="address-governorate" name="governorate_id" required @error('governorate_id') aria-invalid="true" aria-describedby="address-governorate-error" @enderror
-          class="h-12 w-full rounded-[14px] border @error('governorate_id') border-[#A13D2B]/60 @else border-line @enderror bg-canvas px-4 text-sm outline-none transition-colors focus:border-olive"><option value="" @selected($selectedGovernorate === '')>— اختر المحافظة —</option>@if ($unavailableGovernorate)<option value="{{ $unavailableGovernorate->id }}" @selected($selectedGovernorate === (string) $unavailableGovernorate->id)>{{ $unavailableGovernorate->name }} (غير متاحة)</option>@endif @foreach ($governorates as $governorate)<option value="{{ $governorate->id }}" @selected($selectedGovernorate === (string) $governorate->id)>{{ $governorate->name }}</option>@endforeach</select>
+          class="h-12 w-full rounded-[14px] border @error('governorate_id') border-[#A13D2B]/60 @else border-line @enderror bg-canvas px-4 text-sm outline-none transition-colors focus:border-olive"><option value="" @selected($selectedGovernorate === '')>— اختر المحافظة —</option>@if ($unavailableGovernorate)<option value="{{ $unavailableGovernorate->id }}" @selected($selectedGovernorate === (string) $unavailableGovernorate->id)>{{ $unavailableGovernorate->name }} (غير متاحة)</option>@endif @foreach ($governorates as $governorate)<option value="{{ $governorate->id }}" data-region-id="{{ $governorate->region_id }}" @selected($selectedGovernorate === (string) $governorate->id)>{{ $governorate->name }}</option>@endforeach</select>
         @error('governorate_id')<p id="address-governorate-error" class="mt-1.5 text-xs font-semibold text-[#A13D2B]">{{ $message }}</p>@enderror
       </label>
       <label class="text-start sm:col-span-2">

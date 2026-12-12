@@ -32,6 +32,8 @@ export function normalizeLocations(locations) {
         .map((governorate) => ({
             id: toId(governorate.id),
             name: governorate.name,
+            regionId: toId(governorate.region_id),
+            regionName: isName(governorate?.region?.name) ? governorate.region.name : null,
             cities: (Array.isArray(governorate.cities) ? governorate.cities : [])
                 .filter((city) => isKey(city?.id) && isName(city?.name))
                 .map((city) => ({ id: toId(city.id), name: city.name })),
@@ -45,6 +47,7 @@ export function storedLocation(profile) {
     return {
         governorateId: id(profile?.governorate_id),
         governorateName: isName(profile?.governorate?.name) ? profile.governorate.name : null,
+        governorateRegionId: id(profile?.governorate?.region_id),
         cityId: id(profile?.city_id),
         cityName: isName(profile?.city?.name) ? profile.city.name : null,
         cityGovernorateId: id(profile?.city?.governorate_id),

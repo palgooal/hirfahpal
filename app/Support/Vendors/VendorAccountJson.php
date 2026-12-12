@@ -68,7 +68,11 @@ class VendorAccountJson
         // The stored pair, even inactive or legacy, with the names My Store shows and the city's own governorate.
         if ($profile->relationLoaded('governorate')) {
             $governorate = $profile->governorate;
-            $data['governorate'] = $governorate instanceof Governorate ? ['id' => $governorate->id, 'name' => $governorate->name] : null;
+            $data['governorate'] = $governorate instanceof Governorate ? [
+                'id' => $governorate->id,
+                'region_id' => $governorate->region_id,
+                'name' => $governorate->name,
+            ] : null;
         }
         if ($profile->relationLoaded('city')) {
             $city = $profile->city;

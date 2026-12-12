@@ -120,6 +120,7 @@ function initMyStore() {
     let locations = [];
     let stored = storedLocation(null);
     let selection = { governorateId: null, cityId: null };
+    let selectedRegionId = null;
 
     // MYSTORE-UX-01D: unsaved changes are the editable profile fields that differ from the values read (or last
     // saved). The logo (its own endpoint) and the media picker are not form fields and never count. The indicator is
@@ -146,6 +147,7 @@ function initMyStore() {
         Object.keys(EDITABLE).forEach((name) => {
             field(name).disabled = !enabled;
         });
+        field('region_id').disabled = !enabled;
         renderLocations();
         saveButton.disabled = !enabled || preserved === null;
         setLogoEnabled(enabled);
@@ -154,9 +156,15 @@ function initMyStore() {
     // Governorate first, then the cities of the chosen governorate. Nothing is cleared for the vendor: the selection
     // is always among the options, and an unavailable stored value stays listed, selected and marked.
     const renderLocations = () => {
+        const region = field('region_id');
         const governorate = field('governorate_id');
         const city = field('city_id');
-        const options = locationOptions(locations, stored, selection, {
+        const regions = locations
+            .filter((item) => item.regionId !== null && item.regionName)
+            .filter((item, index, all) => all.findIndex((other) => other.regionId === item.regionId) === index);
+        region.replaceChildren(new Option('اختر المنطقة', ''), ...regions.map((item) => new Option(item.regionName, item.regionId)));
+        region.value = selectedRegionId === null ? '' : String(selectedRegionId);
+        const options = locationOptions(locations.filter((item) => item.regionId === selectedRegionId), stored, selection, {
             selectGovernorate: i18n.selectGovernorate,
             selectCity: i18n.selectCity,
             unavailable: i18n.locationUnavailable,
@@ -187,6 +195,13 @@ function initMyStore() {
     // The city is kept when the governorate changes (flagged if it no longer fits), never cleared automatically.
     field('governorate_id').addEventListener('change', () => {
         selection = { governorateId: selectedId('governorate_id'), cityId: selection.cityId };
+        renderLocations();
+        flagLocation();
+        updateUnsaved();
+    });
+    field('region_id').addEventListener('change', () => {
+        selectedRegionId = selectedId('region_id');
+        selection = { governorateId: null, cityId: null };
         renderLocations();
         flagLocation();
         updateUnsaved();
@@ -314,6 +329,7 @@ function initMyStore() {
             locations = profile.locations;
             stored = profile.stored;
             selection = { governorateId: stored.governorateId, cityId: stored.cityId };
+            selectedRegionId = stored.governorateRegionId;
             renderLocations();
             Object.entries(profile.display).forEach(([key, value]) => setReadonly(key, value));
             showLogo(responsePayload?.media?.logo_url ?? null);

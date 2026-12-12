@@ -159,6 +159,10 @@
 
                             {{-- Governorate → City: the city list follows the chosen governorate. --}}
                             <div class="vendor-field">
+                                <label class="vendor-label" for="vendor-field-region">المنطقة</label>
+                                <select class="vendor-input" id="vendor-field-region" name="region_id" disabled></select>
+                            </div>
+                            <div class="vendor-field">
                                 <label class="vendor-label" for="vendor-field-governorate">{{ t('vendor.My_Store_Governorate', 'Governorate') }}</label>
                                 <select class="vendor-input" id="vendor-field-governorate" name="governorate_id" disabled aria-describedby="vendor-error-governorate_id"></select>
                                 <p class="vendor-field-error" id="vendor-error-governorate_id" data-error-for="governorate_id" hidden></p>

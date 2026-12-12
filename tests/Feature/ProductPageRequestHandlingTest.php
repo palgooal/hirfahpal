@@ -159,6 +159,23 @@ class ProductPageRequestHandlingTest extends TestCase
             ->assertCreated()->assertJsonPath('items.0.quantity', 4)->assertJsonPath('items.0.unit_price', '39.90');
     }
 
+    public function test_product_page_shows_a_cart_link_after_the_product_is_added(): void
+    {
+        $product = $this->product('clay-jar');
+        $this->actingAs(Customer::factory()->create(), 'customer');
+
+        $this->from($this->url($product))->post(route('customer.cart.items.store'), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ])->assertRedirect($this->url($product));
+
+        $this->get($this->url($product))
+            ->assertOk()
+            ->assertSee('عرض السلة')
+            ->assertSee('href="'.route('cart').'"', false)
+            ->assertDontSee('form="buy-now-'.$product->id.'"', false);
+    }
+
     private function url(Product $product): string
     {
         return route('product', ['slug' => $product->slug]);

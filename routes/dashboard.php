@@ -117,6 +117,7 @@ Route::prefix('dashboard')
         Route::get('settings', [SettingController::class, 'index'])->name('setting.index');
         Route::put('settings', [SettingController::class, 'update'])->name('setting.update');
         Route::get('settings/locations', [LocationManagementController::class, 'index'])->name('setting.locations.index');
+        Route::post('settings/locations/regions', [LocationManagementController::class, 'storeRegion'])->name('setting.locations.regions.store');
         Route::post('settings/locations/cities', [LocationManagementController::class, 'storeCity'])->name('setting.locations.cities.store');
         Route::post('settings/locations/governorates', [LocationManagementController::class, 'storeGovernorate'])->name('setting.locations.governorates.store');
         // PAGES-03A: the storefront content pages (the seven system pages): list, edit, save and a private preview of

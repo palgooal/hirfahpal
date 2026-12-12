@@ -17,7 +17,7 @@ class ProfileController extends Controller
 {
     public function show(Request $request): JsonResponse
     {
-        $vendor = $request->user('vendor')->load(['profile.governorate', 'profile.city']);
+        $vendor = $request->user('vendor')->load(['profile.governorate.region', 'profile.city']);
 
         return response()->json([
             // E2-MVP (VEN-BE-023): the vendor and their profile through an explicit allowlist.
@@ -32,9 +32,9 @@ class ProfileController extends Controller
             'locations' => [
                 'governorates' => Governorate::query()
                     ->where('status', 'active')
-                    ->with(['cities' => fn ($query) => $query->where('status', 'active')->orderBy('name')->select(['id', 'governorate_id', 'name'])])
+                    ->with(['region', 'cities' => fn ($query) => $query->where('status', 'active')->orderBy('name')->select(['id', 'governorate_id', 'name'])])
                     ->orderBy('name')
-                    ->get(['id', 'name']),
+                    ->get(['id', 'region_id', 'name']),
             ],
         ]);
     }

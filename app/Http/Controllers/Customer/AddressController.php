@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\StoreCustomerAddressRequest;
 use App\Models\CustomerAddress;
 use App\Models\Governorate;
+use App\Models\Region;
 use App\Support\Storefront\BrowserResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -31,9 +32,10 @@ class AddressController extends Controller
                 ->get(),
             'governorates' => Governorate::query()
                 ->where('status', 'active')
-                ->with(['cities' => fn ($query) => $query->where('status', 'active')->orderBy('name')])
+                ->with(['region', 'cities' => fn ($query) => $query->where('status', 'active')->orderBy('name')])
                 ->orderBy('name')
                 ->get(),
+            'regions' => Region::query()->where('status', 'active')->orderBy('name')->get(),
         ]);
     }
 

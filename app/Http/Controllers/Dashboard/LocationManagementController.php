@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\City;
 use App\Models\Governorate;
+use App\Models\Region;
 use App\Models\Setting;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -23,11 +24,32 @@ class LocationManagementController extends Controller
         $this->authorize('view', Setting::class);
 
         return view('dashboard.settings.locations', [
+            'regions' => Region::query()->with(['governorates.cities' => fn ($query) => $query->orderBy('name')])->orderBy('name')->get(),
             // Governorate → City: the governorates with their cities, and the cities linked to no governorate (legacy
             // rows, until the H4 data step), listed read-only.
-            'governorates' => Governorate::query()->with(['cities' => fn ($query) => $query->orderBy('name')])->orderBy('name')->get(),
+            'governorates' => Governorate::query()->with(['region', 'cities' => fn ($query) => $query->orderBy('name')])->orderBy('name')->get(),
             'unassignedCities' => City::query()->whereNull('governorate_id')->orderBy('name')->get(),
         ]);
+    }
+
+    /** Regions are the top-level location parent: Region → Governorate → City. */
+    public function storeRegion(Request $request): RedirectResponse
+    {
+        $this->authorize('edit', Setting::class);
+
+        $data = $request->validate(
+            ['name' => ['required', 'string', 'max:255', 'unique:regions,name']],
+            [],
+            ['name' => $this->text('Location_Region', 'Region')],
+        );
+
+        Region::query()->create([
+            'name' => $data['name'],
+            'slug' => $this->uniqueSlug(Region::class, $data['name']),
+            'status' => 'active',
+        ]);
+
+        return back()->with('success', $this->text('Location_Region_Added', 'Region added successfully.'));
     }
 
     /** A governorate is a parent: one name, no city (governorates.city_id is never written). */
@@ -44,11 +66,14 @@ class LocationManagementController extends Controller
         }
 
         $data = $request->validate(
-            ['name' => ['required', 'string', 'max:255', 'unique:governorates,name']],
+            [
+                'region_id' => ['required', 'integer', Rule::exists('regions', 'id')->where('status', 'active')],
+                'name' => ['required', 'string', 'max:255', 'unique:governorates,name'],
+            ],
             [],
             ['name' => $this->text('Location_Governorate', 'Governorate')],
         );
-        Governorate::query()->create(['name' => $data['name'], 'slug' => $this->uniqueSlug(Governorate::class, $data['name']), 'status' => 'active']);
+        Governorate::query()->create(['region_id' => $data['region_id'], 'name' => $data['name'], 'slug' => $this->uniqueSlug(Governorate::class, $data['name']), 'status' => 'active']);
 
         return back()->with('success', $this->text('Location_Governorate_Added', 'Governorate added successfully.'));
     }

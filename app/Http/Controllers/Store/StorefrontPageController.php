@@ -67,7 +67,7 @@ class StorefrontPageController extends Controller
         ]);
     }
 
-    public function product(Request $request)
+    public function product(Request $request, CartController $carts)
     {
         // PRODUCT-FIX-02: a product page needs its slug: a non-empty string of at most 255 characters (empty and
         // whitespace-only values arrive as null), otherwise 404; it never falls back to another product.
@@ -77,7 +77,13 @@ class StorefrontPageController extends Controller
         abort_unless($product, 404);
 
         // PREVIEW-01: the page's data comes from ProductPageData (shared with the vendor's preview later).
-        return view('pages.product', ProductPageData::viewData($product, $request));
+        $data = ProductPageData::viewData($product, $request);
+        // Reading the active cart never creates one, so visiting a product page stays side-effect free for guests.
+        $data['productInCart'] = $carts->findActiveCart($request)?->items()
+            ->where('product_id', $product->id)
+            ->exists() ?? false;
+
+        return view('pages.product', $data);
     }
 
     public function cart(Request $request, CartController $carts)

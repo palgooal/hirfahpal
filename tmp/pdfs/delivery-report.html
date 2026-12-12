@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>وثيقة نظام الدليفري - E-Commerce</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 17mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Tahoma, Arial, sans-serif; color:#17211c; line-height:1.75; font-size:10.5pt; margin:0; background:#fff; }
+  h1,h2,h3 { color:#1f5a42; margin:0; line-height:1.35; }
+  h1 { font-size:28pt; } h2 { font-size:17pt; border-bottom:2px solid #d7e7dd; padding-bottom:5px; margin:22px 0 10px; } h3 { font-size:12pt; margin:15px 0 5px; }
+  p { margin:5px 0 9px; } ul,ol { margin:5px 0 10px; padding-right:21px; } li { margin:3px 0; }
+  .cover { min-height:250mm; display:flex; flex-direction:column; justify-content:center; padding:15mm 8mm; }
+  .tag { display:inline-block; color:#fff; background:#3c8060; padding:5px 14px; border-radius:20px; font-size:10pt; margin-bottom:13px; }
+  .subtitle { color:#597066; font-size:15pt; margin:10px 0 28px; } .meta { border-top:1px solid #d7e7dd; padding-top:13px; color:#597066; }
+  .page-break { page-break-before:always; } .box { background:#f3f8f4; border-right:4px solid #3c8060; padding:10px 14px; margin:10px 0; }
+  .warning { background:#fff8e9; border-right-color:#bf8624; } .success { background:#eef8f1; }
+  table { width:100%; border-collapse:collapse; margin:9px 0 14px; font-size:9.2pt; } th { background:#2f6f52; color:#fff; text-align:right; } th,td { border:1px solid #cbd9d0; padding:7px 8px; vertical-align:top; } tr:nth-child(even) td { background:#f7faf8; }
+  .flow { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin:11px 0; direction:rtl; } .step { background:#edf5ef; border:1px solid #b9d6c3; padding:9px; border-radius:7px; text-align:center; font-size:9pt; }
+  .step strong { display:block; color:#276145; font-size:10pt; } .small { color:#597066; font-size:9pt; } code { direction:ltr; display:inline-block; font-family:Consolas,monospace; background:#eff3f0; padding:1px 4px; border-radius:3px; color:#294b3a; }
+  .footer { position:fixed; bottom:-10mm; left:0; right:0; text-align:center; color:#6a7c71; font-size:8pt; }
+</style>
+</head>
+<body>
+<section class="cover">
+  <span class="tag">E-Commerce • وثيقة تحليل وتنفيذ</span>
+  <h1>نظام الدليفري</h1>
+  <p class="subtitle">السيناريو التشغيلي، دورة حياة الطلب، وما تم إنجازه داخل المشروع</p>
+  <div class="box"><strong>هدف الوثيقة</strong><br>تقديم شرح عملي ومتكامل لوحدة الدليفري كما هي مطبقة حاليًا في مشروع Laravel، من تسجيل المندوب وحتى التسليم، تأكيد الاستلام، التحصيل النقدي، والتعامل مع الحالات الاستثنائية.</div>
+  <p class="meta">إعداد: فريق المشروع<br>التاريخ: 4 ديسمبر 2026<br>النطاق: Delivery Drivers، Vendor Orders، Customer Orders، ولوحة الإدارة</p>
+</section>
+
+<section class="page-break">
+<h2>1. فكرة النظام وأطرافه</h2>
+<p>النظام يدير توصيل طلبات المتجر التي قد تُقسّم إلى طلبات فرعية حسب البائع (<code>VendorOrder</code>). لكل طلب فرعي رحلة توصيل مستقلة، مع الاحتفاظ بعلاقة واضحة بالطلب الرئيسي (<code>Order</code>) حتى تبقى حالة العميل النهائية صحيحة حتى عند تعدد البائعين.</p>
+<table><thead><tr><th>الطرف</th><th>الدور داخل عملية الدليفري</th></tr></thead><tbody>
+<tr><td>العميل</td><td>ينشئ الطلب ويحدد عنوان التوصيل. بعد توصيل الطلب يؤكد الاستلام لإغلاق الطلب الفرعي.</td></tr>
+<tr><td>البائع</td><td>يقبل الطلب، يجهزه، وينقله إلى حالة جاهز للتوصيل.</td></tr>
+<tr><td>مدير المنصة</td><td>يعتمد المندوبين، يضبط توافرهم، يعيّن الطلب للمندوب، ويتابع حالات الإرجاع والتحصيل النقدي.</td></tr>
+<tr><td>مندوب الدليفري</td><td>يقبل المهمة أو يرفضها، يستلم الشحنة، يسلّمها أو يسجل تعذر التسليم، ويصرح بإرجاع الشحنة عند الحاجة.</td></tr>
+</tbody></table>
+<h2>2. السيناريو الأساسي للدليفري</h2>
+<div class="flow"><div class="step"><strong>1. تسجيل المندوب</strong>إضافة منطقة العمل والمركبة</div><div class="step"><strong>2. اعتماد الإدارة</strong>المندوب معتمد ومتوافر</div><div class="step"><strong>3. تجهيز البائع</strong>الطلب جاهز للتوصيل</div><div class="step"><strong>4. التعيين</strong>إنشاء مهمة للمندوب</div></div>
+<div class="flow"><div class="step"><strong>5. قبول / رفض</strong>القرار قبل الاستلام</div><div class="step"><strong>6. استلام الشحنة</strong>انتقال الحيازة للمندوب</div><div class="step"><strong>7. تسليم</strong>تسجيل التوصيل والتحصيل</div><div class="step"><strong>8. تأكيد العميل</strong>إغلاق الطلب كمكتمل</div></div>
+<ol>
+<li>يسجل المندوب حسابه ويضيف المحافظة والمدينة ونوع المركبة ولوحتها. يبدأ ملفه بحالة <code>pending</code> وغير متاح للتعيين.</li>
+<li>يقوم المدير بالموافقة أو الرفض. الموافقة تجعل الحساب فعالًا، الملف <code>approved</code>، والمندوب متاحًا. الرفض يحفظ السبب ويمنع عمليات الدليفري دون حذف الحساب.</li>
+<li>بعد أن يجهز البائع طلبه، تصبح حالة الطلب الفرعي <code>ready_for_delivery</code>.</li>
+<li>يختار المدير مندوبًا فعّالًا ومعتمدًا ومتوافرًا، فيُنشأ سجل <code>DeliveryAssignment</code> وتصبح الحالة <code>assigned</code>.</li>
+<li>يقبل المندوب المهمة فتصبح <code>accepted</code>. وعند استلام الشحنة تسجل <code>picked_up_at</code> وتصبح حالة الطلب <code>out_for_delivery</code>.</li>
+<li>عند وصول الشحنة، يسجل المندوب التسليم؛ تتحول المهمة والطلب الفرعي إلى <code>delivered</code>.</li>
+<li>يؤكد العميل استلام الطلب من حسابه، فيتحول الطلب الفرعي إلى <code>completed</code>. يجمع النظام حالات الطلبات الفرعية لتحديث حالة الطلب الرئيسي تلقائيًا.</li>
+</ol>
+</section>
+
+<section class="page-break">
+<h2>3. حالات الطلب والمهمة</h2>
+<table><thead><tr><th>الكيان</th><th>الحالات ذات الصلة</th><th>ملاحظات تشغيلية</th></tr></thead><tbody>
+<tr><td>الطلب الفرعي للبائع</td><td><code>pending</code>، <code>accepted</code>، <code>preparing</code>، <code>ready_for_delivery</code>، <code>assigned</code>، <code>out_for_delivery</code>، <code>delivered</code>، <code>completed</code></td><td>هذه هي الحالة التي يراها العميل والبائع والإدارة لمتابعة رحلة الشحنة.</td></tr>
+<tr><td>مهمة التوصيل</td><td><code>assigned</code>، <code>accepted</code>، <code>picked_up</code>، <code>delivered</code>، <code>failed</code>، <code>cancelled</code></td><td>تمثل محاولة توصيل محددة؛ يمكن الاحتفاظ بمحاولات سابقة لأغراض التتبع.</td></tr>
+<tr><td>الطلب الرئيسي</td><td><code>pending</code>، <code>processing</code>، <code>completed</code>، <code>cancelled</code>، <code>partially_cancelled</code></td><td>يحسب تلقائيًا من حالات الطلبات الفرعية؛ وهذا يدعم الطلبات متعددة البائعين.</td></tr>
+</tbody></table>
+<h2>4. حالات الاستثناء وإعادة المحاولة</h2>
+<h3>رفض المندوب للمهمة قبل قبولها</h3>
+<p>يسجل المندوب سببًا ثابتًا (خارج منطقة العمل، المركبة غير متاحة، تعارض موعد، طارئ شخصي، أو أخرى مع ملاحظة). تلغى محاولة التوصيل ويعود الطلب إلى <code>ready_for_delivery</code> ليعيد المدير تعيينه يدويًا.</p>
+<h3>تعذر التوصيل قبل الاستلام</h3>
+<p>إن فشلت المهمة قبل أن تستلم الشحنة، يعاد الطلب مباشرةً إلى قائمة التعيين. أمثلة أسباب الفشل: عدم الرد، غياب العميل، عنوان خاطئ، رفض الاستلام، مشكلة مركبة أو شحنة، أو تعذر الدفع.</p>
+<h3>تعذر التوصيل بعد الاستلام</h3>
+<div class="box warning"><strong>قاعدة الحيازة:</strong> بعد استلام الشحنة لا يعاد الطلب للتعيين تلقائيًا، لأن البضاعة ما زالت في حيازة المندوب. يسجل المندوب الفشل ويصرح بأنه أعادها للبائع؛ بعد تحقق الإدارة من الاستلام تؤكد الإرجاع، فتغلق المهمة وتعيد الطلب إلى <code>ready_for_delivery</code>.</div>
+<h3>إلغاء إداري</h3>
+<p>يمكن للإدارة إلغاء الطلب قبل الاستلام مع سبب. أما بعد انتقال الحيازة للمندوب فتعامل الحالة كإرجاع حفاظًا على تتبع البضاعة.</p>
+</section>
+
+<section class="page-break">
+<h2>5. الدفع عند الاستلام والتحصيل النقدي</h2>
+<p>يدعم النظام الدفع عند الاستلام (COD) بسجل مالي منفصل عن حيازة الشحنة:</p>
+<ul><li>عند تعيين طلب COD، تُلتقط قيمة المبلغ المطلوب تحصيله داخل المهمة في <code>cod_amount</code>.</li><li>لا ينجح إجراء “تم التسليم” إلا إذا أدخل المندوب كامل المبلغ المستحق. عدم التحصيل الكامل يجب أن يسجل كتعذر توصيل بسبب الدفع.</li><li>بعد التسليم تسجل قيمة التحصيل وتاريخه في <code>cod_collected_amount</code> و<code>cod_collected_at</code>، مع منع تحصيل الطلب نفسه مرتين.</li><li>يمكن للإدارة تسجيل تسوية نقدية جزئية أو كاملة من المندوب. لا تعدل التسويات ولا تحذف؛ أي تصحيح يتم كسجل <code>reversal</code> مستقل.</li><li>رصيد المندوب يحسب دائمًا: <strong>النقد المحصل - التسويات + عكس التسويات</strong>.</li></ul>
+<div class="box success"><strong>حماية الدفع الإلكتروني:</strong> الطلب المدفوع أونلاين لا يمكن تعيينه أو تسليمه قبل أن تكون حالة الدفع <code>paid</code>. لا توجد عملية بوابة دفع داخل وحدة الدليفري نفسها؛ تعتمد على حالة الدفع المسجلة في الطلب.</div>
+<h2>6. البيانات والسجلات الرئيسية</h2>
+<table><thead><tr><th>الجدول / النموذج</th><th>الغرض</th><th>أهم المعلومات</th></tr></thead><tbody>
+<tr><td><code>delivery_drivers</code></td><td>حساب المندوب</td><td>الاسم، الهاتف، البريد، حالة الحساب: active / pending / blocked.</td></tr>
+<tr><td><code>delivery_driver_profiles</code></td><td>ملف التشغيل والاعتماد</td><td>منطقة الخدمة، المركبة، التوافر، حالة الاعتماد، سبب الرفض، المسؤول عن الاعتماد.</td></tr>
+<tr><td><code>delivery_assignments</code></td><td>محاولة توصيل</td><td>الطلب الفرعي، المندوب، الحالة، أوقات التعيين والاستلام والتسليم والفشل والعودة، أسباب الفشل والتحصيل النقدي.</td></tr>
+<tr><td><code>driver_cash_settlements</code></td><td>عهدة المندوب النقدية</td><td>تسوية أو عكس، القيمة، المسؤول الذي سجلها، الملاحظة، والعلاقة بسجل التسوية المعكوس.</td></tr>
+<tr><td><code>order_status_histories</code></td><td>الأثر التشغيلي</td><td>تاريخ قرارات القبول والفشل والإرجاع مع الطرف المنفذ والملاحظة.</td></tr>
+</tbody></table>
+</section>
+
+<section class="page-break">
+<h2>7. ما تم إنجازه في المشروع</h2>
+<table><thead><tr><th>المحور</th><th>المنجز فعليًا</th></tr></thead><tbody>
+<tr><td>حسابات المندوبين</td><td>تسجيل، تسجيل دخول، استعادة كلمة المرور، صفحة حالة الاعتماد، وملف شخصي للمندوب.</td></tr>
+<tr><td>اعتماد الإدارة</td><td>قائمة المندوبين، عرض الملف والمهام النشطة، موافقة/رفض مع سبب، وتحديث حالة الحساب والتوافر.</td></tr>
+<tr><td>تعيين المهمة</td><td>التعيين يتم فقط لمندوب فعّال، معتمد، ومتوافر. يتحقق الخادم من الأهلية ثانية داخل معاملة قاعدة البيانات قبل الكتابة.</td></tr>
+<tr><td>لوحة المندوب</td><td>عرض المهام مع تفاصيل الطلب وعنوان التوصيل، وتنفيذ قبول، رفض، استلام، تسليم، فشل، وتصريح إرجاع.</td></tr>
+<tr><td>التتبع والحيازة</td><td>طوابع زمنية للحركة، سجل حالات، احتفاظ بمحاولات التوصيل، وقاعدة تمنع إعادة التعيين أثناء بقاء الشحنة في حيازة المندوب.</td></tr>
+<tr><td>العميل</td><td>عرض تفاصيل الطلب وعنوان التوصيل، ثم تأكيد الاستلام لتحويل الطلب من delivered إلى completed.</td></tr>
+<tr><td>الدفع والتحصيل</td><td>تثبيت مبلغ COD عند التعيين، تحقق من التحصيل الكامل، منع الازدواج، رصيد محسوب للمندوب، وتسويات قابلة للعكس بسجل تدقيق.</td></tr>
+<tr><td>الأمان والتكامل</td><td>صلاحيات للإدارة، عزل المهام بحيث لا يرى المندوب إلا مهامه، معاملات وقفل صفوف للعمليات الحساسة، وتحديث متسق لحالة الطلب الرئيسي.</td></tr>
+<tr><td>الاختبارات</td><td>اختبارات Feature مخصصة للتسجيل، لوحة المندوب، التعيين، التزامن، إعادة الشحنة، التحصيل النقدي، وحماية بيانات المندوب.</td></tr>
+</tbody></table>
+<h2>8. نقاط تقنية مهمة</h2>
+<ul><li>يحتفظ الطلب بعنوان توصيل محفوظ وقت الـ checkout حتى لا يتغير مسار التسليم إذا عدّل العميل عنوانه لاحقًا.</li><li>عمليات التعيين والحالة تستخدم معاملات قاعدة بيانات وأقفالًا متسقة لتفادي تنفيذ طلبين متزامنين على نفس الشحنة.</li><li>يتحقق النظام من ملكية المهمة قبل كل إجراء للمندوب، لذلك لا يستطيع مندوب تغيير مهمة ليست له.</li><li>تتطلب عمليات الإدارة صلاحيات محددة مثل إدارة المندوبين، التعيين، تأكيد الإرجاع، وعرض/تسوية النقد.</li></ul>
+<h2>9. خلاصة</h2>
+<p>وحدة الدليفري المنجزة ليست مجرد تغيير حالة للطلب؛ بل منظومة تشغيلية كاملة تربط البائع والمندوب والعميل والإدارة، وتحافظ على أثر الحركة وحيازة البضاعة والتحصيل النقدي. السيناريو يغطي رحلة التوصيل السليمة، كما يغطي الرفض والفشل والإرجاع وإعادة التعيين بطريقة تمنع فقدان الشحنة أو تكرار التحصيل.</p>
+</section>
+<div class="footer">نظام الدليفري - E-Commerce</div>
+</body></html>

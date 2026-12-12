@@ -21,7 +21,11 @@
     $canEdit = auth('admin')->user()->can('edit', App\Models\Setting::class);
 
     $text = [
-        'intro' => $locationText('Location_Hierarchy_Intro', 'Manage the governorates and the cities that belong to them.'),
+        'intro' => $locationText('Location_Hierarchy_Intro', 'Manage regions, their governorates, and the cities that belong to them.'),
+        'regions' => $locationText('Location_Regions', 'Regions'),
+        'region' => $locationText('Location_Region', 'Region'),
+        'addRegion' => $locationText('Location_Add_Region', 'Add region'),
+        'selectRegion' => $locationText('Location_Select_Region', 'Choose a region'),
         'governorates' => $locationText('Location_Governorates', 'Governorates'),
         'governoratesHint' => $locationText('Location_Governorates_Hint_Parent', 'Add a governorate before adding its cities.'),
         'governorate' => $locationText('Location_Governorate', 'Governorate'),
@@ -52,6 +56,7 @@
     $cityLabel = t('dashboard.City', 'City');
 
     // Cities can be added only under an active governorate (the controller checks it too).
+    $activeRegions = $regions->where('status', 'active')->values();
     $activeGovernorates = $governorates->where('status', 'active')->values();
     // Counts from the loaded collections: a city has a governorate or none, never both.
     $unassignedCount = $unassignedCities->count();
@@ -60,17 +65,19 @@
     // The failed form: its hidden location_form, only the two known values; without it the errors decide.
     $postedForm = old('location_form');
     $failedForm = $canEdit && $errors->any()
-        ? (in_array($postedForm, ['city', 'governorate'], true) ? $postedForm : (($errors->has('governorate_id') || $errors->has('cities') || $errors->has('cities.*') || old('governorate_id') !== null) ? 'city' : 'governorate'))
+        ? (in_array($postedForm, ['region', 'city', 'governorate'], true) ? $postedForm : (($errors->has('governorate_id') || $errors->has('cities') || $errors->has('cities.*') || old('governorate_id') !== null) ? 'city' : 'governorate'))
         : null;
     // An add link (no JavaScript): the cities form only once an active governorate exists.
-    $requestedForm = $canEdit && ! $failedForm && in_array(request()->query('add'), ['city', 'governorate'], true) ? request()->query('add') : null;
+    $requestedForm = $canEdit && ! $failedForm && in_array(request()->query('add'), ['region', 'city', 'governorate'], true) ? request()->query('add') : null;
     if ($requestedForm === 'city' && $activeGovernorates->isEmpty()) {
         $requestedForm = null;
     }
     $openForm = $failedForm ?? $requestedForm;
 
     $scalar = fn ($value): string => is_scalar($value) ? (string) $value : '';
+    $regionName = $failedForm === 'region' ? $scalar(old('name')) : '';
     $governorateName = $failedForm === 'governorate' ? $scalar(old('name')) : '';
+    $selectedRegionId = $failedForm === 'governorate' ? $scalar(old('region_id')) : '';
     // The controller drops blank rows before validating, so the old rows line up with their cities.N errors.
     $cityNames = $failedForm === 'city' && is_array(old('cities'))
         ? array_values(array_map($scalar, old('cities')))
@@ -81,12 +88,14 @@
         $requestedForm === 'city' => $scalar(request()->query('governorate')),
         default => '',
     };
-    $governorateErrors = $failedForm === 'governorate' ? ['name' => $errors->first('name')] : ['name' => ''];
+    $regionErrors = $failedForm === 'region' ? ['name' => $errors->first('name')] : ['name' => ''];
+    $governorateErrors = $failedForm === 'governorate' ? ['name' => $errors->first('name'), 'region_id' => $errors->first('region_id')] : ['name' => '', 'region_id' => ''];
     $cityErrors = $failedForm === 'city'
         ? ['governorate_id' => $errors->first('governorate_id'), 'names' => $errors->get('cities.*'), 'list' => $errors->first('cities')]
         : ['governorate_id' => '', 'names' => [], 'list' => ''];
     // The field that takes focus when the page opens with a dialog: the first error, else the first field.
     $focusField = match ($openForm) {
+        'region' => 'location-region-name',
         'governorate' => 'location-governorate-name',
         'city' => $cityErrors['governorate_id'] !== '' || ($cityErrors['names'] === [] && $selectedGovernorateId === '') ? 'location-city-governorate' : 'location-city-name',
         default => null,
@@ -111,6 +120,10 @@
             <p class="admin-media-intro">{{ $text['intro'] }}</p>
             @if ($canEdit)
                 <div class="admin-locations-actions">
+                    <a class="btn btn-primary" href="{{ $addUrl(['add' => 'region'], 'location-region-dialog') }}" data-location-open="region" aria-controls="location-region-dialog">
+                        <i class="ph-duotone ph-plus" aria-hidden="true"></i>
+                        <span>{{ $text['addRegion'] }}</span>
+                    </a>
                     <a class="btn btn-primary" href="{{ $addUrl(['add' => 'governorate'], 'location-governorate-dialog') }}" data-location-open="governorate" aria-controls="location-governorate-dialog">
                         <i class="ph-duotone ph-plus" aria-hidden="true"></i>
                         <span>{{ $text['addGovernorate'] }}</span>
@@ -145,6 +158,24 @@
         @if ($canEdit)
             {{-- Add dialogs. Open from the server after a failed save or an add link (shown in the page, not modal);
                  Cancel and Close are links back to the page. The script (7B-2) opens and closes them as modals. --}}
+            <dialog class="admin-media-dialog admin-locations-dialog" id="location-region-dialog" aria-labelledby="location-region-title" @if ($openForm === 'region') open @endif>
+                <form method="POST" action="{{ route('dashboard.setting.locations.regions.store') }}" class="admin-cat-form admin-locations-form" data-location-form="region">
+                    @csrf
+                    <input type="hidden" name="location_form" value="region">
+                    <div class="admin-media-dialog-header">
+                        <h2 class="admin-media-dialog-title" id="location-region-title">{{ $text['addRegion'] }}</h2>
+                        <a class="admin-media-icon-button" href="{{ $locationsUrl }}" data-location-close aria-label="{{ $text['close'] }}"><i class="ph-duotone ph-x" aria-hidden="true"></i></a>
+                    </div>
+                    <div class="admin-media-dialog-form"><div class="admin-cat-form-field">
+                        <label class="form-label" for="location-region-name">{{ $text['region'] }}</label>
+                        <input id="location-region-name" class="form-control @if ($regionErrors['name'] !== '') is-invalid @endif" name="name" value="{{ $regionName }}" required maxlength="255" autocomplete="off"
+                            @if ($regionErrors['name'] !== '') aria-invalid="true" aria-describedby="location-region-name-error" @endif>
+                        @if ($regionErrors['name'] !== '')<p class="admin-cat-form-error" id="location-region-name-error">{{ $regionErrors['name'] }}</p>@endif
+                    </div></div>
+                    <div class="admin-media-dialog-footer"><a class="btn btn-light-secondary" href="{{ $locationsUrl }}" data-location-close>{{ $text['cancel'] }}</a><button type="submit" class="btn btn-primary" data-saving="{{ $text['saving'] }}"><i class="ph-duotone ph-plus" aria-hidden="true"></i><span>{{ $text['addRegion'] }}</span></button></div>
+                </form>
+            </dialog>
+
             <dialog class="admin-media-dialog admin-locations-dialog" id="location-governorate-dialog" aria-labelledby="location-governorate-title" aria-describedby="location-governorate-hint" @if ($openForm === 'governorate') open @endif>
                 <form method="POST" action="{{ route('dashboard.setting.locations.governorates.store') }}" class="admin-cat-form admin-locations-form" data-location-form="governorate">
                     @csrf
@@ -155,6 +186,13 @@
                     </div>
                     <div class="admin-media-dialog-form">
                         <p class="admin-locations-dialog-hint" id="location-governorate-hint">{{ $text['governoratesHint'] }}</p>
+                        <div class="admin-cat-form-field">
+                            <label class="form-label" for="location-governorate-region">{{ $text['region'] }}</label>
+                            <select id="location-governorate-region" class="form-select @if ($governorateErrors['region_id'] !== '') is-invalid @endif" name="region_id" required>
+                                <option value="">{{ $text['selectRegion'] }}</option>
+                                @foreach ($activeRegions as $region)<option value="{{ $region->id }}" @selected((string) $region->id === $selectedRegionId)>{{ $region->name }}</option>@endforeach
+                            </select>
+                        </div>
                         <div class="admin-cat-form-field">
                             <label class="form-label" for="location-governorate-name">{{ $text['governorate'] }}</label>
                             <input id="location-governorate-name" class="form-control @if ($governorateErrors['name'] !== '') is-invalid @endif" name="name" value="{{ $governorateName }}" required maxlength="255" autocomplete="off"
@@ -240,6 +278,10 @@
 
         <dl class="admin-locations-summary">
             <div class="card admin-media-panel admin-locations-stat">
+                <dt>{{ $text['regions'] }}</dt>
+                <dd>{{ $regions->count() }}</dd>
+            </div>
+            <div class="card admin-media-panel admin-locations-stat">
                 <dt>{{ $text['governorates'] }}</dt>
                 <dd data-location-count="governorates">{{ $governorates->count() }}</dd>
             </div>
@@ -284,7 +326,7 @@
                             @foreach ($governorates as $governorate)
                                 <li class="admin-locations-group" data-location-group data-location-names="{{ $governorate->cities->pluck('name')->prepend($governorate->name)->implode("\n") }}">
                                     <div class="admin-locations-group-head">
-                                        <h3 class="admin-locations-group-name"><bdi>{{ $governorate->name }}</bdi></h3>
+                                        <h3 class="admin-locations-group-name"><bdi>{{ $governorate->name }}</bdi>@if ($governorate->region)<small class="ms-2 text-muted">{{ $governorate->region->name }}</small>@endif</h3>
                                         <span class="admin-locations-count">{{ str_replace(':count', $governorate->cities->count(), $text['cityCount']) }}</span>
                                         @if ($governorate->status !== 'active')
                                             <span class="admin-locations-count" data-location-inactive>{{ $text['inactive'] }}</span>
