@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\City;
 use App\Models\Governorate;
+use App\Models\Region;
 use App\Models\Vendor;
 use App\Support\Storefront\CartAvailability;
 use App\Support\Storefront\ProductPageData;
@@ -103,13 +104,14 @@ class StorefrontPageController extends Controller
         }
 
         return view('pages.checkout', $data + [
-            'addresses' => $request->user('customer')->addresses()->with(['city', 'governorate'])->orderByDesc('is_default')->orderBy('id')->get(),
-            // UAT-07: the new address's city follows its governorate, as in the address book (active cities only).
+            'addresses' => $request->user('customer')->addresses()->with(['city', 'governorate.region'])->orderByDesc('is_default')->orderBy('id')->get(),
+            // Region → Governorate → City: the new address follows the same location hierarchy as the address book.
             'governorates' => Governorate::query()
                 ->where('status', 'active')
                 ->with(['cities' => fn ($query) => $query->where('status', 'active')->orderBy('name')])
                 ->orderBy('name')
                 ->get(),
+            'regions' => Region::query()->where('status', 'active')->orderBy('name')->get(),
         ]);
     }
 

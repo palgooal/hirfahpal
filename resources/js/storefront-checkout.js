@@ -76,6 +76,25 @@ if ($) {
         // UAT-07: the new address's city follows its governorate (the same module as the address book).
         addressLocations(document.getElementById('newAddressForm'));
 
+        // Region → Governorate: retain all options for non-JavaScript submissions, but only offer governorates in the
+        // selected region in the interactive checkout form.
+        const region = document.getElementById('address-region');
+        const governorate = document.getElementById('address-governorate');
+        if (region && governorate) {
+            const options = Array.from(governorate.options).map((option) => option.cloneNode(true));
+            const renderGovernorates = () => {
+                const selected = governorate.value;
+                governorate.replaceChildren(...options
+                    .filter((option) => option.value === '' || option.dataset.regionId === region.value)
+                    .map((option) => option.cloneNode(true)));
+                governorate.value = Array.from(governorate.options).some((option) => option.value === selected) ? selected : '';
+                governorate.dispatchEvent(new Event('change'));
+            };
+
+            region.addEventListener('change', renderGovernorates);
+            renderGovernorates();
+        }
+
         $('.address-card').on('click keydown', function (event) {
             // UAT-07: the "complete the address" link inside an incomplete saved address keeps its own navigation.
             if ($(event.target).closest('a').length) return;

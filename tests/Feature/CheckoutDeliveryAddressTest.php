@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\Governorate;
 use App\Models\Order;
+use App\Models\Region;
 use App\Support\Storefront\DeliveryAddressRules;
 use DOMDocument;
 use DOMXPath;
@@ -90,6 +91,28 @@ class CheckoutDeliveryAddressTest extends TestCase
         // The COD order is created as before.
         $this->assertSame(['cod', 'pending', 'pending', '25.00'], [$order->payment_method, $order->payment_status, $order->status, $order->grand_total]);
         $this->assertSame('ordered', Cart::query()->where('customer_id', $this->customer->id)->value('status'));
+    }
+
+    public function test_a_new_address_can_be_saved_from_checkout_and_the_region_is_shown_with_its_location(): void
+    {
+        $region = Region::query()->create(['name' => 'الجنوب', 'slug' => 'south', 'status' => 'active']);
+        $this->hebron->update(['region_id' => $region->id]);
+
+        $this->post(route('customer.addresses.store'), [
+            'label' => 'المنزل',
+            'recipient_name' => 'سلمى',
+            'phone' => '0590000000',
+            'region_id' => $region->id,
+            'governorate_id' => $this->hebron->id,
+            'city_id' => $this->dura->id,
+            'address_line' => 'شارع الصف، بناية 4',
+            'return_to' => 'checkout',
+        ])->assertRedirect(route('customer.checkout.show'));
+
+        $html = $this->get(route('customer.checkout.show'))->assertOk()->getContent();
+        $this->assertStringContainsString('الجنوب، الخليل، دورا، شارع الصف، بناية 4', $html);
+        $this->assertStringContainsString('formaction="'.route('customer.addresses.store').'"', $html);
+        $this->assertStringContainsString('>حفظ العنوان<', $html);
     }
 
     public function test_a_new_address_without_a_governorate_or_a_city_or_with_an_invalid_city_is_refused(): void
