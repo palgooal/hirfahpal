@@ -16,13 +16,13 @@ use App\Http\Controllers\Dashboard\ReviewManagementController;
 use App\Http\Controllers\Dashboard\SettingController;
 use App\Http\Controllers\Dashboard\SiteAvailabilityController;
 use App\Http\Controllers\Dashboard\VendorManagementController;
-use App\Http\Controllers\Dashboard\VendorRegistrationNotificationController;
 use App\Http\Controllers\Dashboard\VendorMediaLibraryController;
 use App\Http\Controllers\Dashboard\VendorOrderManagementController;
+use App\Http\Controllers\Dashboard\VendorRegistrationNotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('dashboard')
-    ->middleware(['auth:admin', 'setLocale'])
+    ->middleware(['account.isolated:admin', 'auth:admin', 'setLocale'])
     ->name('dashboard.')
     ->group(function () {
 

@@ -137,7 +137,7 @@ Route::get('/dashboard', function () {
     }
 
     return redirect()->route('admin.login');
-})->middleware('setLocale')->name('dashboard.home');
+})->middleware(['account.isolated:admin', 'setLocale'])->name('dashboard.home');
 
 /*
 |--------------------------------------------------------------------------
@@ -148,6 +148,7 @@ Route::get('/dashboard', function () {
 foreach (AccountGuard::all() as $accountType => $account) {
     Route::prefix($account['prefix'])
         ->name($account['route'].'.')
+        ->middleware('account.isolated:'.$account['guard'])
         ->group(function () use ($accountType, $account): void {
             $guestMiddleware = ['guest:'.$account['guard']];
 
@@ -426,7 +427,7 @@ Route::prefix('customer')
 
 Route::prefix('admin')
     ->name('admin.')
-    ->middleware('setLocale')
+    ->middleware(['account.isolated:admin', 'setLocale'])
     ->group(function () {
         // Guest auth pages use seeded translations only,
         // so t() must not insert keys here.

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\DisableTranslationAutoCreate;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsureAccountRouteIsolated;
 use App\Http\Middleware\EnsureContentPageLocale;
 use App\Http\Middleware\EnsureDeliveryDriverIsApproved;
 use App\Http\Middleware\EnsureNoActiveAccountSessionForRegistration;
@@ -75,6 +76,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'vendor.approved' => EnsureVendorIsApproved::class,
             'delivery-driver.approved' => EnsureDeliveryDriverIsApproved::class,
             'registration.guest' => EnsureNoActiveAccountSessionForRegistration::class,
+            'account.isolated' => EnsureAccountRouteIsolated::class,
         ]);
 
         $middleware->web(append: [
