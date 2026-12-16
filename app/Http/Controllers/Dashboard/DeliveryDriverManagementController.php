@@ -42,6 +42,7 @@ class DeliveryDriverManagementController extends Controller
         $deliveryDriver->load([
             'profile.city',
             'profile.governorate',
+            'profile.region',
             'deliveryAssignments' => fn ($query) => $query->with('vendorOrder.order')->latest()->limit(15),
         ]);
 
@@ -70,6 +71,7 @@ class DeliveryDriverManagementController extends Controller
                 ? DriverCashSettlement::query()->with(['recorder:id,name', 'reversal:id,reverses_id'])->where('delivery_driver_id', $deliveryDriver->id)->latest('id')->get()
                 : collect(),
             'canSettleCash' => $admin->isSuperAdmin() || $admin->hasAbility('delivery-drivers.settle-cash'),
+            'canEditDriver' => $admin->isSuperAdmin() || $admin->hasAbility('delivery-drivers.edit'),
         ]);
     }
 
@@ -133,6 +135,23 @@ class DeliveryDriverManagementController extends Controller
         );
 
         return back()->with('success', t('dashboard.Driver_updated', 'Delivery driver updated successfully.'));
+    }
+
+    /** Save the delivery price agreed for this specific driver. */
+    public function updateDeliveryFee(Request $request, DeliveryDriver $deliveryDriver): RedirectResponse
+    {
+        $this->authorizeAbility($request, 'delivery-drivers.edit');
+
+        $data = $request->validate([
+            'delivery_fee' => ['nullable', 'regex:'.DriverCash::AMOUNT_PATTERN],
+        ]);
+
+        $deliveryDriver->profile()->updateOrCreate(
+            ['delivery_driver_id' => $deliveryDriver->id],
+            ['delivery_fee' => $data['delivery_fee'] ?? null],
+        );
+
+        return back()->with('success', t('dashboard.Driver_delivery_fee_updated', 'Delivery fee updated successfully.'));
     }
 
     private function authorizeAbility(Request $request, string $ability): void

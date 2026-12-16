@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
+use App\Support\Auth\AccountSessionIsolation;
 use App\Support\Auth\GuardLoginService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,10 +32,11 @@ class AdminAuthenticatedSessionController extends Controller
             throttleScope: 'admin',
         );
 
+        AccountSessionIsolation::keepOnly('admin');
         Auth::guard('admin')->login($admin, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard.home'));
+        return redirect()->route('dashboard.home');
     }
 
     public function destroy(Request $request): RedirectResponse

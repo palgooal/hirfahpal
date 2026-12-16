@@ -112,6 +112,14 @@ class DeliveryDriverAuthTranslationSeeder extends Seeder
             'ar' => 'المحافظة',
             'en' => 'Governorate',
         ],
+        'driver.Region' => [
+            'ar' => 'المنطقة',
+            'en' => 'Region',
+        ],
+        'driver.Choose_Region' => [
+            'ar' => 'اختر المنطقة',
+            'en' => 'Choose a region',
+        ],
         'driver.Choose_Governorate' => [
             'ar' => 'اختر المحافظة',
             'en' => 'Choose a governorate',
@@ -139,6 +147,10 @@ class DeliveryDriverAuthTranslationSeeder extends Seeder
         'driver.City_Mismatch' => [
             'ar' => 'المدينة المختارة لا تتبع المحافظة المختارة.',
             'en' => 'The selected city does not belong to the selected governorate.',
+        ],
+        'driver.Governorate_Mismatch' => [
+            'ar' => 'المحافظة المختارة لا تتبع المنطقة المحددة.',
+            'en' => 'The selected governorate does not belong to the selected region.',
         ],
         // E2-MVP batch 01 (FR-DEL-013): the application status page (auth/accounts/approval-status).
         'driver.Status_Title' => [

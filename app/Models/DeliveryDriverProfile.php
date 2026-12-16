@@ -8,10 +8,12 @@ class DeliveryDriverProfile extends Model
 {
     protected $fillable = [
         'delivery_driver_id',
+        'region_id',
         'governorate_id',
         'city_id',
         'vehicle_type',
         'vehicle_plate',
+        'delivery_fee',
         'is_available',
         'approval_status',
         'approved_at',
@@ -23,6 +25,7 @@ class DeliveryDriverProfile extends Model
     {
         return [
             'is_available' => 'boolean',
+            'delivery_fee' => 'decimal:2',
             'approved_at' => 'datetime',
         ];
     }
@@ -35,6 +38,11 @@ class DeliveryDriverProfile extends Model
     public function governorate()
     {
         return $this->belongsTo(Governorate::class);
+    }
+
+    public function region()
+    {
+        return $this->belongsTo(Region::class);
     }
 
     public function city()

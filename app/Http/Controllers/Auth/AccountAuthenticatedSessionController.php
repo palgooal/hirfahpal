@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Support\Auth\AccountGuard;
+use App\Support\Auth\AccountSessionIsolation;
 use App\Support\Auth\GuardLoginService;
 use App\Support\Storefront\GuestCartMerger;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,6 +53,7 @@ class AccountAuthenticatedSessionController extends Controller
         // CUSTOMER-AUTH-A1: the guest cart is found by the session id before regenerate() replaces it.
         $guestCartId = $user instanceof Customer ? $guestCarts->guestCartId($request->session()->getId()) : null;
 
+        AccountSessionIsolation::keepOnly($account['guard']);
         Auth::guard($account['guard'])->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
@@ -59,7 +61,7 @@ class AccountAuthenticatedSessionController extends Controller
             $guestCarts->mergeAfterAuthentication($guestCartId, $user);
         }
 
-        return redirect()->intended(route($account['dashboard_route']));
+        return redirect()->route($account['dashboard_route']);
     }
 
     public function destroy(Request $request): RedirectResponse

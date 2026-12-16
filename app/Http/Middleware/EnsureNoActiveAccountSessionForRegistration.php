@@ -45,10 +45,6 @@ class EnsureNoActiveAccountSessionForRegistration
             'dashboard' => 'dashboard.home',
             'logout' => 'admin.logout',
         ];
-        $routes['web'] = [
-            'dashboard' => 'home',
-            'logout' => 'logout',
-        ];
 
         return $routes;
     }

@@ -33,7 +33,7 @@ class OwnerAuthenticatedSessionController extends Controller
         Auth::guard('owner')->login($owner, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        return redirect()->intended(route('owner.dashboard'));
+        return redirect()->route('owner.dashboard');
     }
 
     public function destroy(Request $request): RedirectResponse

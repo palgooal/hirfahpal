@@ -6,6 +6,8 @@ use App\Actions\Fortify\PasswordValidationRules;
 use App\Models\Admin;
 use App\Models\Customer;
 use App\Models\DeliveryDriver;
+use App\Models\Governorate;
+use App\Models\Region;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Notifications\VendorRegistrationReceived;
@@ -41,6 +43,7 @@ class CreateAccountUser
         // The governorate and city follow the approved hierarchy (LocationPair: active values, the city in the governorate).
         if ($isDriver) {
             $rules += [
+                'region_id' => ['required', 'integer'],
                 LocationPair::GOVERNORATE => ['required', 'integer'],
                 LocationPair::CITY => ['required', 'integer'],
                 'vehicle_type' => ['required', 'string', 'max:255'],
@@ -63,6 +66,19 @@ class CreateAccountUser
                     'city_inactive' => $invalid,
                     'mismatch' => $this->driverText('driver.City_Mismatch'),
                 ]);
+
+                if ($validator->errors()->has('region_id') || $validator->errors()->has(LocationPair::GOVERNORATE)) {
+                    return;
+                }
+
+                $regionId = (int) ($input['region_id'] ?? 0);
+                $governorateId = (int) ($input[LocationPair::GOVERNORATE] ?? 0);
+
+                if (! Region::query()->whereKey($regionId)->where('status', 'active')->exists()) {
+                    $validator->errors()->add('region_id', $this->driverText('driver.Location_Invalid'));
+                } elseif (! Governorate::query()->whereKey($governorateId)->where('region_id', $regionId)->exists()) {
+                    $validator->errors()->add(LocationPair::GOVERNORATE, $this->driverText('driver.Governorate_Mismatch'));
+                }
             });
         }
 
@@ -99,6 +115,7 @@ class CreateAccountUser
             // Still pending and unavailable: no delivery operation or assignment before the platform approves it.
             $user->profile()->create([
                 'approval_status' => 'pending',
+                'region_id' => (int) $input['region_id'],
                 'governorate_id' => (int) $input[LocationPair::GOVERNORATE],
                 'city_id' => (int) $input[LocationPair::CITY],
                 'vehicle_type' => trim((string) $input['vehicle_type']),

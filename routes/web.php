@@ -45,6 +45,7 @@ use App\Http\Controllers\VendorDashboard\VendorOrderNotificationController;
 use App\Http\Middleware\EnsureSafeVendorMediaUpload;
 use App\Models\StorefrontContentPage;
 use App\Support\Auth\AccountGuard;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -114,6 +115,26 @@ Route::prefix('shop')->name('shop.')->group(function () {
 Route::middleware('auth:web')->group(function () {
     //
 });
+
+// The conflict page may be reached from any account area. Clearing every
+// guard here prevents a stale session from bouncing the visitor between login
+// pages, then returns them to the URL they originally requested.
+Route::post('/account-conflict/logout', function (Request $request) {
+    foreach (['web', 'admin', ...array_column(AccountGuard::all(), 'guard')] as $guard) {
+        Auth::guard($guard)->logout();
+    }
+
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    $returnTo = $request->string('return_to')->toString();
+
+    if (! str_starts_with($returnTo, '/') || str_starts_with($returnTo, '//')) {
+        $returnTo = route('home');
+    }
+
+    return redirect()->to($returnTo);
+})->name('account-conflict.logout');
 
 /*
 |--------------------------------------------------------------------------

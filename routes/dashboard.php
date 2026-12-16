@@ -53,6 +53,7 @@ Route::prefix('dashboard')
         Route::patch('delivery-drivers/{deliveryDriver}/approve', [DeliveryDriverManagementController::class, 'approve'])->name('delivery-drivers.approve');
         Route::patch('delivery-drivers/{deliveryDriver}/reject', [DeliveryDriverManagementController::class, 'reject'])->name('delivery-drivers.reject');
         Route::patch('delivery-drivers/{deliveryDriver}/availability', [DeliveryDriverManagementController::class, 'updateAvailability'])->name('delivery-drivers.availability');
+        Route::patch('delivery-drivers/{deliveryDriver}/delivery-fee', [DeliveryDriverManagementController::class, 'updateDeliveryFee'])->name('delivery-drivers.delivery-fee');
         // E2-MVP batch 05: the cash received from a driver, and its correction by a reversal entry.
         Route::post('delivery-drivers/{deliveryDriver}/cash-settlements', [DriverCashController::class, 'store'])->name('delivery-drivers.cash-settlements.store');
         Route::post('delivery-drivers/{deliveryDriver}/cash-settlements/{settlement}/reverse', [DriverCashController::class, 'reverse'])->name('delivery-drivers.cash-settlements.reverse');

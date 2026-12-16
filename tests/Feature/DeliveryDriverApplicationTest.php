@@ -10,6 +10,7 @@ use App\Models\DeliveryDriver;
 use App\Models\Governorate;
 use App\Models\Language;
 use App\Models\Order;
+use App\Models\Region;
 use App\Models\Vendor;
 use App\Models\VendorOrder;
 use Database\Seeders\AdminAuthTranslationSeeder;
@@ -36,6 +37,8 @@ class DeliveryDriverApplicationTest extends TestCase
 
     private Governorate $governorate;
 
+    private Region $region;
+
     private City $city;
 
     protected function setUp(): void
@@ -49,7 +52,8 @@ class DeliveryDriverApplicationTest extends TestCase
         $this->seed(DeliveryDriverAuthTranslationSeeder::class);
 
         $this->admin = Admin::factory()->create(['super_admin' => true, 'status' => 'active', 'name' => 'Reviewer Admin Secret', 'email' => 'reviewer-secret@example.com']);
-        $this->governorate = Governorate::create(['name' => 'Gaza Governorate', 'slug' => 'gaza-governorate', 'status' => 'active']);
+        $this->region = Region::create(['name' => 'Gaza Region', 'slug' => 'gaza-region', 'status' => 'active']);
+        $this->governorate = Governorate::create(['region_id' => $this->region->id, 'name' => 'Gaza Governorate', 'slug' => 'gaza-governorate', 'status' => 'active']);
         $this->city = City::create(['governorate_id' => $this->governorate->id, 'name' => 'Gaza City', 'slug' => 'gaza-city', 'status' => 'active']);
     }
 
@@ -93,6 +97,7 @@ class DeliveryDriverApplicationTest extends TestCase
         $this->register();
         $driver = DeliveryDriver::where('email', 'new-driver@example.com')->sole();
         $order = $this->vendorOrder();
+        $this->post(route('delivery-driver.logout'));
 
         $this->assign($order, $driver)->assertSessionHasErrors('delivery_driver_id');
         $this->assertSame(0, DeliveryAssignment::count());
@@ -218,6 +223,7 @@ class DeliveryDriverApplicationTest extends TestCase
             ->patch(route('dashboard.delivery-drivers.reject', $driver), ['rejection_reason' => 'Vehicle papers are missing.'])
             ->assertRedirect();
         $this->assertSame(['active', 'rejected', false], [$driver->fresh()->status, $driver->fresh()->profile->approval_status, $driver->fresh()->profile->is_available]);
+        $this->post(route('admin.logout'));
 
         $this->post(route('delivery-driver.login.store'), ['login' => 'new-driver@example.com', 'password' => 'secret-password'])
             ->assertRedirect(route('delivery-driver.dashboard'));
@@ -296,7 +302,8 @@ class DeliveryDriverApplicationTest extends TestCase
         $this->assertSame(['', (string) $this->governorate->id], array_map(fn ($option) => $option->getAttribute('value'), iterator_to_array($governorates)));
         $this->assertSame('Gaza Governorate', $xpath->query('//select[@name="city_id" and @required]/optgroup')->item(0)->getAttribute('label'));
         $this->assertSame(['', (string) $this->city->id], array_map(fn ($option) => $option->getAttribute('value'), iterator_to_array($xpath->query('//select[@name="city_id"]//option'))));
-        foreach (['governorate_id', 'city_id', 'vehicle_type'] as $field) {
+        $this->assertSame(['', (string) $this->region->id], array_map(fn ($option) => $option->getAttribute('value'), iterator_to_array($xpath->query('//select[@name="region_id" and @required]/option'))));
+        foreach (['region_id', 'governorate_id', 'city_id', 'vehicle_type'] as $field) {
             $this->assertSame(1, $xpath->query('//label[@for="'.$field.'"]')->length, $field);
         }
         $this->assertStringNotContainsString('Closed Governorate', $html);
@@ -311,14 +318,14 @@ class DeliveryDriverApplicationTest extends TestCase
         $driver = DeliveryDriver::where('email', 'new-driver@example.com')->sole();
         $profile = $driver->profile;
         $this->assertSame(
-            ['active', 'pending', false, $this->governorate->id, $this->city->id, 'Motorcycle', null, null],
-            [$driver->status, $profile->approval_status, (bool) $profile->is_available, $profile->governorate_id, $profile->city_id, $profile->vehicle_type, $profile->approved_at, $profile->approved_by],
+            ['active', 'pending', false, $this->region->id, $this->governorate->id, $this->city->id, 'Motorcycle', null, null],
+            [$driver->status, $profile->approval_status, (bool) $profile->is_available, $profile->region_id, $profile->governorate_id, $profile->city_id, $profile->vehicle_type, $profile->approved_at, $profile->approved_by],
         );
     }
 
     public function test_a_city_outside_the_governorate_is_refused(): void
     {
-        $other = Governorate::create(['name' => 'Khan Younis Governorate', 'slug' => 'khan-younis-governorate', 'status' => 'active']);
+        $other = Governorate::create(['region_id' => $this->region->id, 'name' => 'Khan Younis Governorate', 'slug' => 'khan-younis-governorate', 'status' => 'active']);
 
         $this->register(['governorate_id' => $other->id])
             ->assertSessionHasErrors(['city_id' => 'المدينة المختارة لا تتبع المحافظة المختارة.'])
@@ -334,6 +341,7 @@ class DeliveryDriverApplicationTest extends TestCase
 
         $cases = [
             'missing governorate' => [['governorate_id' => ''], 'governorate_id'],
+            'missing region' => [['region_id' => ''], 'region_id'],
             'missing city' => [['city_id' => ''], 'city_id'],
             'missing vehicle' => [['vehicle_type' => '   '], 'vehicle_type'],
             'vehicle too long' => [['vehicle_type' => str_repeat('a', 256)], 'vehicle_type'],
@@ -368,6 +376,7 @@ class DeliveryDriverApplicationTest extends TestCase
     {
         $this->register();
         $driver = DeliveryDriver::where('email', 'new-driver@example.com')->sole();
+        $this->post(route('delivery-driver.logout'));
 
         $this->actingAs($this->admin, 'admin')->get(route('dashboard.delivery-drivers.show', $driver))->assertOk()
             ->assertSee('data-driver-application', false)
@@ -397,6 +406,7 @@ class DeliveryDriverApplicationTest extends TestCase
             'password' => 'secret-password',
             'password_confirmation' => 'secret-password',
             'terms' => '1',
+            'region_id' => $this->region->id,
             'governorate_id' => $this->governorate->id,
             'city_id' => $this->city->id,
             'vehicle_type' => 'Motorcycle',

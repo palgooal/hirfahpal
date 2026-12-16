@@ -122,8 +122,26 @@
               @enderror
             </div>
 
-            {{-- E2-MVP batch 01: the service area, the active governorates and their active cities. The cities are grouped
-                 under their governorate; the server checks that the city belongs to the governorate (LocationPair). --}}
+            {{-- The service area uses Region → Governorate → City. The server checks every link too. --}}
+            <div>
+              <label for="region_id" class="{{ $labelClass }}">{{ $driverText('driver.Region') }}{!! $requiredMark !!}</label>
+              <select
+                id="region_id"
+                name="region_id"
+                required
+                @error('region_id') aria-invalid="true" aria-describedby="region_id-error" @enderror
+                class="{{ $inputClass }}"
+              >
+                <option value="">{{ $driverText('driver.Choose_Region') }}</option>
+                @foreach ($regions as $region)
+                  <option value="{{ $region->id }}" @selected((string) old('region_id') === (string) $region->id)>{{ $region->name }}</option>
+                @endforeach
+              </select>
+              @error('region_id')
+                <p id="region_id-error" role="alert" class="{{ $errorClass }}">{{ $message }}</p>
+              @enderror
+            </div>
+
             <div>
               <label for="governorate_id" class="{{ $labelClass }}">{{ $driverText('driver.Governorate') }}{!! $requiredMark !!}</label>
               <select
@@ -135,7 +153,7 @@
               >
                 <option value="">{{ $driverText('driver.Choose_Governorate') }}</option>
                 @foreach ($governorates as $governorate)
-                  <option value="{{ $governorate->id }}" @selected((string) old('governorate_id') === (string) $governorate->id)>{{ $governorate->name }}</option>
+                  <option value="{{ $governorate->id }}" data-region-id="{{ $governorate->region_id }}" @selected((string) old('governorate_id') === (string) $governorate->id)>{{ $governorate->name }}</option>
                 @endforeach
               </select>
               @error('governorate_id')
