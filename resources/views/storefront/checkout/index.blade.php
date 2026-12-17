@@ -38,7 +38,9 @@
             @foreach ($addresses as $address)
 <label tabindex="0"
               class="address-card cursor-pointer rounded-[16px] border border-olive bg-olive/5 p-4 text-start shadow-card transition-colors">
-              <input type="radio" name="addressChoice" value="{{ $address->id }}" class="sr-only" @checked((string) old('addressChoice', $addresses->first()?->id) === (string) $address->id)>
+              <input type="radio" name="addressChoice" value="{{ $address->id }}" class="sr-only"
+                data-delivery-fee="{{ $address->governorate?->region?->delivery_fee ?? 0 }}"
+                @checked((string) old('addressChoice', $addresses->first()?->id) === (string) $address->id)>
               <span class="flex items-center justify-between gap-3">
                 <strong class="text-base font-bold leading-6 text-ink">{{ $address->label }}</strong>
                 <span class="flex h-7 w-7 items-center justify-center rounded-full bg-olive text-surface"><i
@@ -108,7 +110,7 @@
               <label class="text-start">
                 <span class="mb-2 block text-sm font-semibold leading-5 text-ink">المنطقة</span>
                 <select id="address-region" name="region_id" required
-                  class="h-12 w-full rounded-[14px] border border-line bg-surface px-4 text-sm outline-none transition-colors focus:border-olive"><option value="" @selected($selectedRegion === '')>— اختر المنطقة —</option>@foreach ($regions as $region)<option value="{{ $region->id }}" @selected($selectedRegion === (string) $region->id)>{{ $region->name }}</option>@endforeach</select>
+                  class="h-12 w-full rounded-[14px] border border-line bg-surface px-4 text-sm outline-none transition-colors focus:border-olive"><option value="" data-delivery-fee="0" @selected($selectedRegion === '')>— اختر المنطقة —</option>@foreach ($regions as $region)<option value="{{ $region->id }}" data-delivery-fee="{{ $region->delivery_fee ?? 0 }}" @selected($selectedRegion === (string) $region->id)>{{ $region->name }}</option>@endforeach</select>
               </label>
               <label class="text-start">
                 <span class="mb-2 block text-sm font-semibold leading-5 text-ink">المحافظة</span>
@@ -202,11 +204,11 @@
               </div>
               <div class="flex items-center justify-between gap-4">
                 <span class="text-sm font-semibold leading-6 text-muted">توصيل هذا التاجر</span>
-                <strong class="text-base font-bold leading-7 text-ink"><bdi>{{ number_format(config('marketplace.delivery_fee'), 2) }} {{ $currency }}</bdi></strong>
+                <strong data-vendor-delivery-fee class="text-base font-bold leading-7 text-ink"><bdi>{{ number_format($deliveryTotal / max(1, $cartGroups->count()), 2) }} {{ $currency }}</bdi></strong>
               </div>
               <div class="flex items-center justify-between gap-4 border-t border-line/70 pt-3">
                 <span class="text-sm font-bold leading-6 text-ink">المجموع مع التوصيل</span>
-                <strong class="text-xl font-bold leading-8 text-olive"><bdi>{{ number_format($items->sum(fn ($item) => $item->quantity * $item->product->sellingPrice()) + config('marketplace.delivery_fee'), 2) }} {{ $currency }}</bdi></strong>
+                <strong data-vendor-grand-total data-vendor-subtotal="{{ $items->sum(fn ($item) => $item->quantity * $item->product->sellingPrice()) }}" class="text-xl font-bold leading-8 text-olive"><bdi>{{ number_format($items->sum(fn ($item) => $item->quantity * $item->product->sellingPrice()) + ($deliveryTotal / max(1, $cartGroups->count())), 2) }} {{ $currency }}</bdi></strong>
               </div>
             </footer>
           </article>
@@ -282,20 +284,20 @@
           <div class="rounded-[16px] border border-copper/30 bg-copper/10 p-4 text-start">
             <div class="flex items-center justify-between gap-4">
               <span class="text-sm font-bold leading-6 text-copper">إجمالي تكلفة التوصيل</span>
-              <strong class="text-lg font-bold leading-7 text-copper"><bdi>{{ number_format($deliveryTotal, 2) }} {{ $currency }}</bdi></strong>
+              <strong data-delivery-total class="text-lg font-bold leading-7 text-copper"><bdi>{{ number_format($deliveryTotal, 2) }} {{ $currency }}</bdi></strong>
             </div>
             <p class="mt-1 text-xs leading-5 text-muted">مجموع توصيل الطلبات الفرعية الثلاثة.</p>
           </div>
           <div class="flex items-center justify-between gap-4 text-muted">
             <span>إجمالي التوصيل</span>
-            <strong class="font-bold text-ink"><bdi>{{ number_format($deliveryTotal, 2) }} {{ $currency }}</bdi></strong>
+            <strong data-delivery-total class="font-bold text-ink"><bdi>{{ number_format($deliveryTotal, 2) }} {{ $currency }}</bdi></strong>
           </div>
         </div>
 
         <div class="border-t border-line pt-5">
           <div class="flex items-end justify-between gap-4">
             <span class="text-base font-bold leading-7 text-ink">المجموع الكلي</span>
-            <strong class="text-3xl font-bold leading-10 text-olive"><bdi>{{ number_format($subtotal + $deliveryTotal, 2) }} {{ $currency }}</bdi></strong>
+            <strong data-grand-total data-subtotal="{{ $subtotal }}" class="text-3xl font-bold leading-10 text-olive"><bdi>{{ number_format($subtotal + $deliveryTotal, 2) }} {{ $currency }}</bdi></strong>
           </div>
           <div class="mt-4 rounded-[16px] border border-line bg-canvas p-4 text-start">
             <span class="block text-xs font-semibold leading-5 text-muted">طريقة الدفع المختارة</span>
@@ -337,7 +339,7 @@
       </div>
       <div class="flex items-center justify-between gap-4 rounded-[14px] border border-line bg-canvas px-4 py-3">
         <span class="font-semibold text-muted">المجموع الكلي</span>
-        <strong class="text-lg font-bold text-olive"><bdi>{{ number_format($subtotal + $deliveryTotal, 2) }} {{ $currency }}</bdi></strong>
+        <strong data-grand-total data-subtotal="{{ $subtotal }}" class="text-lg font-bold text-olive"><bdi>{{ number_format($subtotal + $deliveryTotal, 2) }} {{ $currency }}</bdi></strong>
       </div>
     </div>
 

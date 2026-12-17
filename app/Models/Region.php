@@ -10,7 +10,15 @@ class Region extends Model
         'name',
         'slug',
         'status',
+        'delivery_fee',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'delivery_fee' => 'decimal:2',
+        ];
+    }
 
     public function governorates()
     {

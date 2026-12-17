@@ -7,6 +7,7 @@ use App\Models\City;
 use App\Models\Governorate;
 use App\Models\Region;
 use App\Models\Setting;
+use App\Support\Orders\DriverCash;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,15 +39,22 @@ class LocationManagementController extends Controller
         $this->authorize('edit', Setting::class);
 
         $data = $request->validate(
-            ['name' => ['required', 'string', 'max:255', 'unique:regions,name']],
+            [
+                'name' => ['required', 'string', 'max:255', 'unique:regions,name'],
+                'delivery_fee' => ['required', 'regex:'.DriverCash::AMOUNT_PATTERN],
+            ],
             [],
-            ['name' => $this->text('Location_Region', 'Region')],
+            [
+                'name' => $this->text('Location_Region', 'Region'),
+                'delivery_fee' => $this->text('Location_Region_Delivery_Fee', 'Region delivery fee'),
+            ],
         );
 
         Region::query()->create([
             'name' => $data['name'],
             'slug' => $this->uniqueSlug(Region::class, $data['name']),
             'status' => 'active',
+            'delivery_fee' => $data['delivery_fee'],
         ]);
 
         return back()->with('success', $this->text('Location_Region_Added', 'Region added successfully.'));

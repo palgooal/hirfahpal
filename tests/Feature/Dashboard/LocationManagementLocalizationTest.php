@@ -8,6 +8,7 @@ use App\Models\City;
 use App\Models\Governorate;
 use App\Models\Language;
 use App\Models\Product;
+use App\Models\Region;
 use App\Models\RoleUser;
 use App\Models\TranslationValue;
 use App\Models\Vendor;
@@ -82,11 +83,12 @@ class LocationManagementLocalizationTest extends TestCase
     public function test_the_page_and_its_notices_create_no_translation_row_before_the_seeder_runs(): void
     {
         $admin = $this->admin(['settings.view', 'settings.edit']);
+        $region = Region::query()->create(['name' => 'Gaza region', 'slug' => 'gaza-region', 'status' => 'active']);
         $closed = Governorate::query()->create(['name' => 'Closed', 'slug' => 'closed', 'status' => 'inactive']);
 
         $this->actingAs($admin, 'admin')->withSession(['locale' => 'ar'])->get(route('dashboard.setting.locations.index'))
             ->assertOk()->assertSee('Add governorate')->assertSee('Add a governorate before adding its cities.');
-        $this->actingAs($admin, 'admin')->withSession(['locale' => 'ar'])->post(route('dashboard.setting.locations.governorates.store'), ['name' => 'Gaza'])
+        $this->actingAs($admin, 'admin')->withSession(['locale' => 'ar'])->post(route('dashboard.setting.locations.governorates.store'), ['region_id' => $region->id, 'name' => 'Gaza'])
             ->assertSessionHas('success', 'Governorate added successfully.');
         $gaza = Governorate::query()->where('name', 'Gaza')->sole();
         $this->actingAs($admin, 'admin')->withSession(['locale' => 'ar'])->post(route('dashboard.setting.locations.cities.store'), ['governorate_id' => $gaza->id, 'cities' => ['Rimal']])
@@ -108,8 +110,9 @@ class LocationManagementLocalizationTest extends TestCase
     {
         $this->seed(AdminSettingsTranslationSeeder::class);
         $admin = $this->admin(['settings.view', 'settings.edit']);
+        $region = Region::query()->create(['name' => 'Gaza region', 'slug' => 'gaza-region', 'status' => 'active']);
 
-        $this->actingAs($admin, 'admin')->withSession(['locale' => 'ar'])->post(route('dashboard.setting.locations.governorates.store'), ['name' => 'Gaza'])
+        $this->actingAs($admin, 'admin')->withSession(['locale' => 'ar'])->post(route('dashboard.setting.locations.governorates.store'), ['region_id' => $region->id, 'name' => 'Gaza'])
             ->assertRedirect()->assertSessionHas('success', 'تمت إضافة المحافظة بنجاح.');
         $gaza = Governorate::query()->where('name', 'Gaza')->firstOrFail();
         $this->actingAs($admin, 'admin')->withSession(['locale' => 'ar'])->post(route('dashboard.setting.locations.cities.store'), ['governorate_id' => $gaza->id, 'cities' => ['Rimal']])
@@ -117,7 +120,7 @@ class LocationManagementLocalizationTest extends TestCase
         $this->actingAs($admin, 'admin')->withSession(['locale' => 'ar'])->post(route('dashboard.setting.locations.cities.store'), ['governorate_id' => $gaza->id, 'cities' => ['Shati', 'Zeitoun']])
             ->assertRedirect()->assertSessionHas('success', 'تمت إضافة المدن بنجاح.');
 
-        $this->actingAs($admin, 'admin')->withSession(['locale' => 'en'])->post(route('dashboard.setting.locations.governorates.store'), ['name' => 'Nablus'])
+        $this->actingAs($admin, 'admin')->withSession(['locale' => 'en'])->post(route('dashboard.setting.locations.governorates.store'), ['region_id' => $region->id, 'name' => 'Nablus'])
             ->assertRedirect()->assertSessionHas('success', 'Governorate added successfully.');
         $this->actingAs($admin, 'admin')->withSession(['locale' => 'en'])->post(route('dashboard.setting.locations.cities.store'), ['governorate_id' => $gaza->id, 'cities' => ['Tal al-Hawa']])
             ->assertRedirect()->assertSessionHas('success', 'City added successfully.');

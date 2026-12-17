@@ -24,6 +24,7 @@
         'intro' => $locationText('Location_Hierarchy_Intro', 'Manage regions, their governorates, and the cities that belong to them.'),
         'regions' => $locationText('Location_Regions', 'Regions'),
         'region' => $locationText('Location_Region', 'Region'),
+        'regionDeliveryFee' => $locationText('Location_Region_Delivery_Fee', 'Region delivery fee'),
         'addRegion' => $locationText('Location_Add_Region', 'Add region'),
         'selectRegion' => $locationText('Location_Select_Region', 'Choose a region'),
         'governorates' => $locationText('Location_Governorates', 'Governorates'),
@@ -76,6 +77,7 @@
 
     $scalar = fn ($value): string => is_scalar($value) ? (string) $value : '';
     $regionName = $failedForm === 'region' ? $scalar(old('name')) : '';
+    $regionDeliveryFee = $failedForm === 'region' ? $scalar(old('delivery_fee')) : '';
     $governorateName = $failedForm === 'governorate' ? $scalar(old('name')) : '';
     $selectedRegionId = $failedForm === 'governorate' ? $scalar(old('region_id')) : '';
     // The controller drops blank rows before validating, so the old rows line up with their cities.N errors.
@@ -88,14 +90,16 @@
         $requestedForm === 'city' => $scalar(request()->query('governorate')),
         default => '',
     };
-    $regionErrors = $failedForm === 'region' ? ['name' => $errors->first('name')] : ['name' => ''];
+    $regionErrors = $failedForm === 'region'
+        ? ['name' => $errors->first('name'), 'delivery_fee' => $errors->first('delivery_fee')]
+        : ['name' => '', 'delivery_fee' => ''];
     $governorateErrors = $failedForm === 'governorate' ? ['name' => $errors->first('name'), 'region_id' => $errors->first('region_id')] : ['name' => '', 'region_id' => ''];
     $cityErrors = $failedForm === 'city'
         ? ['governorate_id' => $errors->first('governorate_id'), 'names' => $errors->get('cities.*'), 'list' => $errors->first('cities')]
         : ['governorate_id' => '', 'names' => [], 'list' => ''];
     // The field that takes focus when the page opens with a dialog: the first error, else the first field.
     $focusField = match ($openForm) {
-        'region' => 'location-region-name',
+        'region' => $regionErrors['name'] !== '' ? 'location-region-name' : 'location-region-delivery-fee',
         'governorate' => 'location-governorate-name',
         'city' => $cityErrors['governorate_id'] !== '' || ($cityErrors['names'] === [] && $selectedGovernorateId === '') ? 'location-city-governorate' : 'location-city-name',
         default => null,
@@ -171,6 +175,12 @@
                         <input id="location-region-name" class="form-control @if ($regionErrors['name'] !== '') is-invalid @endif" name="name" value="{{ $regionName }}" required maxlength="255" autocomplete="off"
                             @if ($regionErrors['name'] !== '') aria-invalid="true" aria-describedby="location-region-name-error" @endif>
                         @if ($regionErrors['name'] !== '')<p class="admin-cat-form-error" id="location-region-name-error">{{ $regionErrors['name'] }}</p>@endif
+                    </div><div class="admin-cat-form-field">
+                        <label class="form-label" for="location-region-delivery-fee">{{ $text['regionDeliveryFee'] }}</label>
+                        <input id="location-region-delivery-fee" class="form-control @if ($regionErrors['delivery_fee'] !== '') is-invalid @endif" name="delivery_fee" type="number" min="0" step="0.01" inputmode="decimal" dir="ltr" value="{{ $regionDeliveryFee }}" required
+                            @if ($regionErrors['delivery_fee'] !== '') aria-invalid="true" aria-describedby="location-region-delivery-fee-error" @endif
+                            @if ($focusField === 'location-region-delivery-fee') autofocus @endif>
+                        @if ($regionErrors['delivery_fee'] !== '')<p class="admin-cat-form-error" id="location-region-delivery-fee-error">{{ $regionErrors['delivery_fee'] }}</p>@endif
                     </div></div>
                     <div class="admin-media-dialog-footer"><a class="btn btn-light-secondary" href="{{ $locationsUrl }}" data-location-close>{{ $text['cancel'] }}</a><button type="submit" class="btn btn-primary" data-saving="{{ $text['saving'] }}"><i class="ph-duotone ph-plus" aria-hidden="true"></i><span>{{ $text['addRegion'] }}</span></button></div>
                 </form>

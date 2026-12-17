@@ -103,8 +103,13 @@ class StorefrontPageController extends Controller
             return redirect()->route('cart')->withErrors(['cart' => CartAvailability::CHECKOUT_BLOCKED]);
         }
 
-        return view('pages.checkout', $data + [
-            'addresses' => $request->user('customer')->addresses()->with(['city', 'governorate.region'])->orderByDesc('is_default')->orderBy('id')->get(),
+        $addresses = $request->user('customer')->addresses()->with(['city', 'governorate.region'])->orderByDesc('is_default')->orderBy('id')->get();
+        $selectedRegion = $addresses->first()?->governorate?->region;
+        $deliveryFee = $selectedRegion?->status === 'active' ? max(0, (float) $selectedRegion->delivery_fee) : 0;
+
+        return view('pages.checkout', array_merge($data, [
+            'addresses' => $addresses,
+            'deliveryTotal' => $data['cartGroups']->count() * $deliveryFee,
             // Region → Governorate → City: the new address follows the same location hierarchy as the address book.
             'governorates' => Governorate::query()
                 ->where('status', 'active')
@@ -112,7 +117,7 @@ class StorefrontPageController extends Controller
                 ->orderBy('name')
                 ->get(),
             'regions' => Region::query()->where('status', 'active')->orderBy('name')->get(),
-        ]);
+        ]));
     }
 
     /** The products a customer may see, with the storefront's product data (PREVIEW-01: ProductPageData). */

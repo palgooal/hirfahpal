@@ -132,6 +132,7 @@ class AdminSettingsTranslationSeeder extends Seeder
         'dashboard.Location_Add_City' => ['ar' => 'إضافة مدينة', 'en' => 'Add city'],
         'dashboard.Location_Governorates' => ['ar' => 'المحافظات', 'en' => 'Governorates'],
         'dashboard.Location_Governorate' => ['ar' => 'المحافظة', 'en' => 'Governorate'],
+        'dashboard.Location_Region_Delivery_Fee' => ['ar' => 'سعر توصيل المنطقة', 'en' => 'Region delivery fee'],
         'dashboard.Location_Add_Governorate' => ['ar' => 'إضافة محافظة', 'en' => 'Add governorate'],
         'dashboard.Location_Existing' => ['ar' => 'المواقع المضافة', 'en' => 'Configured locations'],
         'dashboard.Location_No_Governorates' => ['ar' => 'لم تُضف محافظات بعد.', 'en' => 'No governorates added yet.'],

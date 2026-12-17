@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Models\Cart;
 use App\Models\CustomerAddress;
+use App\Models\Governorate;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
@@ -45,6 +46,7 @@ class CheckoutController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
             'recipient_name' => [$addressField, 'string', 'max:255'],
             'phone' => [$addressField, 'string', 'max:32'],
+            'region_id' => ['nullable', 'integer', 'exists:regions,id'],
             'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
             'city_id' => ['nullable', 'integer', 'exists:cities,id'],
             'address_line' => [$addressField, 'string', 'max:500'],
@@ -58,6 +60,15 @@ class CheckoutController extends Controller
             foreach ($pair as $field => $value) {
                 if (($value === null || $value === '') && ! $validator->errors()->has($field)) {
                     $validator->errors()->add($field, DeliveryAddressRules::MESSAGES["{$field}.required"]);
+                }
+            }
+
+            $regionId = $request->integer('region_id');
+            $governorateId = $request->integer(LocationPair::GOVERNORATE);
+            if ($regionId > 0 && $governorateId > 0 && ! $validator->errors()->has(LocationPair::GOVERNORATE)) {
+                $governorate = Governorate::query()->find($governorateId, ['id', 'region_id']);
+                if ($governorate === null || (int) $governorate->region_id !== $regionId) {
+                    $validator->errors()->add('region_id', 'The selected region does not belong to the selected governorate.');
                 }
             }
         })->validate();
@@ -87,9 +98,6 @@ class CheckoutController extends Controller
             return redirect()->route('cart')->withErrors(['cart' => CartAvailability::CHECKOUT_BLOCKED]);
         }
         abort_if($cart->items->isEmpty(), 422, 'Cart is empty.');
-
-        $data['delivery_fees'] = $cart->items->pluck('product.vendor_id')->unique()
-            ->mapWithKeys(fn ($vendorId) => [$vendorId => max(0, (float) config('marketplace.delivery_fee', 0))])->all();
 
         foreach ($cart->items as $item) {
             abort_unless($item->product->isSellable(), 422, "Product [{$item->product->name}] is no longer available for sale.");
@@ -142,7 +150,13 @@ class CheckoutController extends Controller
 
             $groupedItems = $cart->items->groupBy(fn ($item) => $item->product->vendor_id);
             $subtotal = $cart->items->sum(fn ($item) => $item->quantity * $lockedProducts->get($item->product_id)?->sellingPrice());
-            $deliveryTotal = collect($data['delivery_fees'] ?? [])->sum();
+            // Never trust browser-provided delivery fees. Each vendor sub-order is a delivery task, so it receives
+            // the fee configured for the selected delivery address's active region.
+            $regionalDeliveryFee = $this->regionDeliveryFee($deliveryAddress?->governorate_id);
+            $deliveryFees = $groupedItems->keys()->mapWithKeys(
+                fn ($vendorId) => [$vendorId => $regionalDeliveryFee]
+            )->all();
+            $deliveryTotal = collect($deliveryFees)->sum();
 
             $order = Order::query()->create([
                 'number' => $this->nextOrderNumber(),
@@ -160,7 +174,7 @@ class CheckoutController extends Controller
 
             foreach ($groupedItems as $vendorId => $items) {
                 $vendorSubtotal = $items->sum(fn ($item) => $item->quantity * $lockedProducts->get($item->product_id)?->sellingPrice());
-                $deliveryFee = (float) ($data['delivery_fees'][$vendorId] ?? 0);
+                $deliveryFee = (float) ($deliveryFees[$vendorId] ?? 0);
 
                 $vendorOrder = VendorOrder::query()->create([
                     'number' => $order->number.'-V'.$vendorId,
@@ -226,6 +240,21 @@ class CheckoutController extends Controller
     private function nextOrderNumber(): string
     {
         return 'HF-'.now()->format('Ymd-His').'-'.random_int(100, 999);
+    }
+
+    private function regionDeliveryFee(?int $governorateId): float
+    {
+        if (! $governorateId) {
+            return 0.0;
+        }
+
+        $governorate = Governorate::query()
+            ->whereKey($governorateId)
+            ->where('status', 'active')
+            ->with(['region' => fn ($query) => $query->where('status', 'active')])
+            ->first(['id', 'region_id']);
+
+        return max(0, (float) ($governorate?->region?->delivery_fee ?? 0));
     }
 
     private function checkoutCart(Request $request, int $customerId): Cart

@@ -17,6 +17,26 @@ if ($) {
         };
 
         const $confirmOrderModal = $('#confirmOrderModal');
+        const currency = 'ILS';
+        const vendorCount = $('[data-vendor-delivery-fee]').length;
+
+        function formatAmount(amount) {
+            return `${Number(amount || 0).toFixed(2)} ${currency}`;
+        }
+
+        function renderDeliveryFee(fee) {
+            const deliveryFee = Math.max(0, Number(fee) || 0);
+            const deliveryTotal = deliveryFee * vendorCount;
+
+            $('[data-vendor-delivery-fee]').text(formatAmount(deliveryFee));
+            $('[data-vendor-grand-total]').each(function () {
+                $(this).text(formatAmount(Number($(this).data('vendorSubtotal')) + deliveryFee));
+            });
+            $('[data-delivery-total]').text(formatAmount(deliveryTotal));
+            $('[data-grand-total]').each(function () {
+                $(this).text(formatAmount(Number($(this).data('subtotal')) + deliveryTotal));
+            });
+        }
 
         function getSelectedPayment() {
             return $('input[name="paymentMethod"]:checked').val() || '';
@@ -71,6 +91,9 @@ if ($) {
             const isNewAddress = $(this).val() === 'new';
             $('#newAddressForm').toggleClass('hidden', !isNewAddress);
             $('[data-add-address]').attr('aria-expanded', isNewAddress ? 'true' : 'false');
+            renderDeliveryFee(isNewAddress
+                ? $('#address-region option:selected').data('deliveryFee')
+                : $(this).data('deliveryFee'));
         });
 
         // UAT-07: the new address's city follows its governorate (the same module as the address book).
@@ -92,6 +115,7 @@ if ($) {
             };
 
             region.addEventListener('change', renderGovernorates);
+            region.addEventListener('change', () => renderDeliveryFee(region.selectedOptions[0]?.dataset.deliveryFee));
             renderGovernorates();
         }
 
@@ -153,5 +177,9 @@ if ($) {
         // #finalConfirmButton is intentionally left without a handler: no order is created from this static page.
 
         renderPaymentSelection('');
+        const selectedAddress = $('input[name="addressChoice"]:checked');
+        renderDeliveryFee(selectedAddress.val() === 'new'
+            ? $('#address-region option:selected').data('deliveryFee')
+            : selectedAddress.data('deliveryFee'));
     });
 }
