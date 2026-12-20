@@ -4,15 +4,23 @@ namespace App\Http\Controllers\VendorDashboard;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\VendorDashboard\RejectVendorOrderRequest;
+use App\Models\DeliveryAssignment;
+use App\Models\DeliveryDriver;
+use App\Models\DeliveryDriverProfile;
+use App\Models\OrderStatusHistory;
 use App\Models\VendorOrder;
+use App\Notifications\DeliveryTaskAssigned;
 use App\Support\Inventory\StockCommitmentException;
 use App\Support\Inventory\StockReservationLifecycle;
 use App\Support\Orders\OrderStatusLifecycle;
 use App\Support\Orders\VendorOrderJson;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -92,7 +100,13 @@ class OrderController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['order' => $details])
-            : view('vendor-dashboard.order-details', ['details' => $details]);
+            : view('vendor-dashboard.order-details', [
+                'details' => $details,
+                'deliveryDrivers' => $vendorOrder->status === 'ready_for_delivery'
+                    ? $this->assignableDrivers()->with('profile.region')->orderBy('name')->get()
+                    : collect(),
+                'deliveryHistory' => OrderStatusHistory::query()->where('vendor_order_id', $vendorOrder->id)->oldest('id')->get(),
+            ]);
     }
 
     /**
@@ -190,6 +204,57 @@ class OrderController extends Controller
         return $this->orderResponse($vendorOrder, 'Order marked as ready for delivery.');
     }
 
+    /** The vendor assigns an eligible delivery partner once their own order is ready. */
+    public function assignDriver(Request $request, VendorOrder $vendorOrder): JsonResponse|RedirectResponse
+    {
+        $this->authorizeOrder($request, $vendorOrder);
+
+        $data = $request->validate([
+            'delivery_driver_id' => ['bail', 'required', 'integer', Rule::exists('delivery_drivers', 'id')->where('status', 'active')],
+        ]);
+
+        $assignment = DB::transaction(function () use ($request, $vendorOrder, $data): DeliveryAssignment {
+            $lockedOrder = VendorOrder::query()->whereKey($vendorOrder->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedOrder->status === 'ready_for_delivery', 422, 'Only ready orders can be assigned to a driver.');
+
+            $driver = DeliveryDriver::query()->whereKey($data['delivery_driver_id'])->lockForUpdate()->first();
+            $profile = DeliveryDriverProfile::query()
+                ->where('delivery_driver_id', $data['delivery_driver_id'])
+                ->lockForUpdate()
+                ->first();
+            if ($driver?->status !== 'active' || $profile?->approval_status !== 'approved' || ! $profile->is_available) {
+                throw ValidationException::withMessages(['delivery_driver_id' => 'The selected delivery driver is not available.']);
+            }
+
+            $assignment = DeliveryAssignment::query()->create([
+                'vendor_order_id' => $lockedOrder->id,
+                'delivery_driver_id' => $driver->id,
+                'assigned_by_vendor' => true,
+                'status' => 'assigned',
+                'assigned_at' => now(),
+            ]);
+            $lockedOrder->update(['delivery_driver_id' => $driver->id, 'status' => 'assigned']);
+            OrderStatusHistory::query()->create([
+                'order_id' => $lockedOrder->order_id,
+                'vendor_order_id' => $lockedOrder->id,
+                'status' => 'delivery_assigned',
+                'actor_type' => 'vendor',
+                'actor_id' => $request->user('vendor')->id,
+                'note' => 'Delivery driver assigned by vendor.',
+            ]);
+
+            return $assignment->load(['vendorOrder', 'deliveryDriver']);
+        });
+
+        $assignment->deliveryDriver?->notify(new DeliveryTaskAssigned($assignment));
+
+        if (! $request->expectsJson()) {
+            return back()->with('success', 'تم إرسال مهمة التوصيل إلى المندوب.');
+        }
+
+        return $this->orderResponse($vendorOrder, 'Delivery driver assigned successfully.');
+    }
+
     private function authorizeOrder(Request $request, VendorOrder $vendorOrder): void
     {
         abort_unless((int) $vendorOrder->vendor_id === (int) $request->user('vendor')->id, 404);
@@ -276,5 +341,12 @@ class OrderController extends Controller
             'rejected' => 'Rejected',
             'cancelled' => 'Cancelled',
         ];
+    }
+
+    private function assignableDrivers()
+    {
+        return DeliveryDriver::query()
+            ->where('status', 'active')
+            ->whereHas('profile', fn ($query) => $query->where('approval_status', 'approved')->where('is_available', true));
     }
 }

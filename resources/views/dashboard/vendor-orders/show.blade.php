@@ -92,6 +92,20 @@
                 </div>
             </div>
         </div>
+
+        @if ($deliveryHistory->isNotEmpty())
+            <div class="card mt-3">
+                <div class="card-header"><h5 class="mb-0">{{ t('dashboard.Delivery_History', 'Delivery Timeline') }}</h5></div>
+                <div class="card-body">
+                    <ol class="mb-0 ps-3">
+                        @foreach ($deliveryHistory as $event)
+                            @php($historyLabels = ['delivery_assigned' => 'تم تعيين مندوب التوصيل', 'delivery_accepted' => 'وافق المندوب على المهمة', 'out_for_delivery' => 'الطلب قيد التوصيل', 'delivered' => 'تم التسليم', 'delivery_declined' => 'رفض المندوب المهمة', 'delivery_failed' => 'تعذر التوصيل'])
+                            <li class="mb-2"><strong>{{ $historyLabels[$event->status] ?? str_replace('_', ' ', $event->status) }}</strong> — {{ $event->created_at?->format('Y-m-d H:i') }}@if ($event->note)<div class="text-muted small">{{ $event->note }}</div>@endif</li>
+                        @endforeach
+                    </ol>
+                </div>
+            </div>
+        @endif
     </div>
 
     <div class="col-span-12 xl:col-span-4">

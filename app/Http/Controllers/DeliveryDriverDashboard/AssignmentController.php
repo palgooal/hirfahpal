@@ -7,6 +7,7 @@ use App\Models\DeliveryAssignment;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\VendorOrder;
+use App\Notifications\DeliveryTaskAssigned;
 use App\Support\Orders\DeliveryDriverAssignmentJson;
 use App\Support\Orders\DeliveryReasons;
 use App\Support\Orders\DriverCash;
@@ -59,17 +60,32 @@ class AssignmentController extends Controller
         return response()->json(DeliveryDriverAssignmentJson::assignment($assignment));
     }
 
-    public function accept(Request $request, DeliveryAssignment $assignment): JsonResponse|RedirectResponse
+    public function accept(Request $request, DeliveryAssignment $assignment, OrderStatusLifecycle $orders): JsonResponse|RedirectResponse
     {
         $this->authorizeAssignment($request, $assignment);
 
-        DB::transaction(function () use ($request, $assignment): void {
-            [, $lockedAssignment] = $this->lockForDriver($request, $assignment);
+        DB::transaction(function () use ($request, $assignment, $orders): void {
+            [$vendorOrder, $lockedAssignment] = $this->lockForDriver($request, $assignment);
             abort_unless($lockedAssignment->status === 'assigned', 422, 'Only assigned deliveries can be accepted.');
 
-            $lockedAssignment->update(['status' => 'accepted']);
+            $acceptedForDelivery = $lockedAssignment->assigned_by_vendor;
+            $lockedAssignment->update([
+                'status' => $acceptedForDelivery ? 'out_for_delivery' : 'accepted',
+                'picked_up_at' => $acceptedForDelivery ? ($lockedAssignment->picked_up_at ?? now()) : $lockedAssignment->picked_up_at,
+            ]);
             $this->recordHistory($lockedAssignment, 'delivery_accepted');
+            if ($acceptedForDelivery) {
+                $vendorOrder->update(['status' => 'out_for_delivery']);
+                $this->recordHistory($lockedAssignment, 'out_for_delivery');
+                $orders->syncParentForVendorOrder($vendorOrder);
+            }
         });
+
+        $request->user('delivery_driver')->unreadNotifications()
+            ->where('type', DeliveryTaskAssigned::class)
+            ->get()
+            ->filter(fn ($notification) => (int) ($notification->data['delivery_assignment_id'] ?? 0) === (int) $assignment->id)
+            ->each->markAsRead();
 
         return $this->assignmentResponse($request, $assignment, 'Delivery assignment accepted.');
     }
@@ -138,11 +154,16 @@ class AssignmentController extends Controller
                 ...$collection,
             ]);
 
+            $completedByDriver = $lockedAssignment->assigned_by_vendor;
             $vendorOrder->update([
-                'status' => 'delivered',
+                'status' => $completedByDriver ? 'completed' : 'delivered',
                 'delivered_at' => $vendorOrder->delivered_at ?? now(),
+                'completed_at' => $completedByDriver ? ($vendorOrder->completed_at ?? now()) : $vendorOrder->completed_at,
             ]);
             $this->recordHistory($lockedAssignment, 'delivered');
+            if ($completedByDriver) {
+                $this->recordHistory($lockedAssignment, 'completed');
+            }
 
             $orders->syncParentForVendorOrder($vendorOrder);
         });

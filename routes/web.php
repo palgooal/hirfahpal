@@ -311,6 +311,7 @@ foreach (AccountGuard::all() as $accountType => $account) {
                             Route::patch('orders/{vendorOrder}/reject', [VendorDashboardOrderController::class, 'reject'])->name('dashboard.orders.reject');
                             Route::patch('orders/{vendorOrder}/preparing', [VendorDashboardOrderController::class, 'markPreparing'])->name('dashboard.orders.preparing');
                             Route::patch('orders/{vendorOrder}/ready', [VendorDashboardOrderController::class, 'markReady'])->name('dashboard.orders.ready');
+                            Route::patch('orders/{vendorOrder}/assign-driver', [VendorDashboardOrderController::class, 'assignDriver'])->name('dashboard.orders.assign-driver');
 
                             Route::get('reviews', [VendorDashboardReviewController::class, 'index'])->name('dashboard.reviews.index');
                             Route::get('returns', [VendorReturnRequestController::class, 'index'])->name('dashboard.returns.index');

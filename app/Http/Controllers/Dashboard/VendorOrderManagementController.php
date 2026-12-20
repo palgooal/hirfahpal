@@ -190,6 +190,7 @@ class VendorOrderManagementController extends Controller
             'adminCancellation' => $vendorOrder->status === 'cancelled'
                 ? OrderStatusHistory::query()->where('vendor_order_id', $vendorOrder->id)->where('status', 'cancelled_by_admin')->latest('id')->first()
                 : null,
+            'deliveryHistory' => OrderStatusHistory::query()->where('vendor_order_id', $vendorOrder->id)->oldest('id')->get(),
         ]);
     }
 

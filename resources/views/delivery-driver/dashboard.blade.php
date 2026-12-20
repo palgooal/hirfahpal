@@ -30,6 +30,16 @@
         @if ($errors->any())
             <p class="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">{{ $errors->first() }}</p>
         @endif
+        @if ($newTaskNotifications->isNotEmpty())
+            <section class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950" aria-label="مهام توصيل جديدة">
+                <strong>لديك مهام توصيل جديدة</strong>
+                <ul class="mt-2 list-disc pe-5 text-sm">
+                    @foreach ($newTaskNotifications as $notification)
+                        <li>مهمة جديدة للطلب <bdi>{{ $notification->data['vendor_order_number'] ?? '' }}</bdi></li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
 
         <section class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {{-- E2-MVP batch 05: the cash collected on delivery and not yet handed to the platform. --}}

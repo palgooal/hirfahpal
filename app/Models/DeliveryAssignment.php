@@ -10,6 +10,7 @@ class DeliveryAssignment extends Model
         'vendor_order_id',
         'delivery_driver_id',
         'assigned_by',
+        'assigned_by_vendor',
         'status',
         'assigned_at',
         'picked_up_at',
@@ -33,6 +34,7 @@ class DeliveryAssignment extends Model
     {
         return [
             'assigned_at' => 'datetime',
+            'assigned_by_vendor' => 'boolean',
             'picked_up_at' => 'datetime',
             'delivered_at' => 'datetime',
             'failed_at' => 'datetime',

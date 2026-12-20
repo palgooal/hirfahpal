@@ -38,6 +38,14 @@
             'completed_at' => $statuses['completed'],
         ],
     ];
+    $deliveryHistoryLabels = [
+        'delivery_assigned' => 'تم تعيين مندوب التوصيل',
+        'delivery_accepted' => 'وافق المندوب على المهمة',
+        'out_for_delivery' => 'الطلب قيد التوصيل',
+        'delivered' => 'تم التسليم',
+        'delivery_declined' => 'رفض المندوب المهمة',
+        'delivery_failed' => 'تعذر التوصيل',
+    ];
 @endphp
 
 <x-vendor-dashboard-layout :title="$title">
@@ -151,6 +159,39 @@
                         <ol class="vendor-order-timeline" data-details-timeline></ol>
                     </div>
                 </section>
+
+                @if ($details['status'] === 'ready_for_delivery')
+                    <section class="card" aria-labelledby="vendor-delivery-assignment-title">
+                        <div class="card-body">
+                            <h2 class="vendor-order-details-subtitle" id="vendor-delivery-assignment-title">تعيين مندوب توصيل</h2>
+                            <form method="POST" action="{{ route('vendor.dashboard.orders.assign-driver', $details['id']) }}">
+                                @csrf
+                                @method('PATCH')
+                                <label class="form-label" for="delivery_driver_id">المندوب والمنطقة</label>
+                                <select id="delivery_driver_id" name="delivery_driver_id" class="form-select" required>
+                                    <option value="">اختر مندوب التوصيل</option>
+                                    @foreach ($deliveryDrivers as $driver)
+                                        <option value="{{ $driver->id }}">{{ $driver->name }} — {{ $driver->profile?->region?->name ?: 'بدون منطقة' }}</option>
+                                    @endforeach
+                                </select>
+                                <button class="btn btn-primary mt-3 w-100" type="submit">إرسال مهمة التوصيل</button>
+                            </form>
+                        </div>
+                    </section>
+                @endif
+
+                @if ($deliveryHistory->isNotEmpty())
+                    <section class="card" aria-labelledby="vendor-delivery-history-title">
+                        <div class="card-body">
+                            <h2 class="vendor-order-details-subtitle" id="vendor-delivery-history-title">مسار التوصيل</h2>
+                            <ol class="vendor-order-timeline">
+                                @foreach ($deliveryHistory as $event)
+                                    <li><strong>{{ $deliveryHistoryLabels[$event->status] ?? str_replace('_', ' ', $event->status) }}</strong><br><small>{{ $event->created_at?->format('Y-m-d H:i') }}</small>@if ($event->note)<br><span>{{ $event->note }}</span>@endif</li>
+                                @endforeach
+                            </ol>
+                        </div>
+                    </section>
+                @endif
             </div>
         </div>
 
