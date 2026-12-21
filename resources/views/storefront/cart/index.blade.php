@@ -1,3 +1,5 @@
+{{-- FE-DEL-01: a product's effective preparation time is its own preparation_days, else its store's. --}}
+@php($effectivePreparationDays = fn ($product) => $product->preparation_days ?? $product->vendor?->profile?->preparation_days)
 <main data-cart-page>
   <section class="border-b border-line/60 bg-canvas px-4 py-6 lg:px-8">
     <div class="mx-auto flex max-w-[1216px] flex-col gap-5">
@@ -51,6 +53,7 @@
                 <div class="min-w-0 text-start">
                   <h2 class="text-base font-bold leading-6 text-ink">{{ $item->product->name }}</h2>
                   <p class="mt-1 text-xs leading-5 text-muted">{{ $item->product->short_description }}</p>
+                  <div class="mt-2">@include('storefront.partials.preparation-time', ['product' => $item->product])</div>
                   {{-- CART-FIX-01: why this line cannot be ordered as it is, and how to fix it (never removed for the
                        customer). An over-stock line can be set to the available quantity in one step. --}}
                   @if ($lineIssue)
@@ -102,6 +105,8 @@
 
             </div>
 
+            @include('storefront.partials.vendor-preparation', ['items' => $items, 'effectivePreparationDays' => $effectivePreparationDays])
+
             <footer class="flex items-center justify-between gap-4 border-t border-line bg-canvas px-4 py-4 text-start sm:px-5">
               <span class="text-sm font-semibold leading-6 text-muted">المجموع الفرعي</span>
               <strong class="text-xl font-bold leading-8 text-ink" data-vendor-subtotal><bdi>{{ number_format($items->sum(fn ($item) => $item->quantity * $item->product->sellingPrice()), 2) }} {{ $currency }}</bdi></strong>
@@ -128,6 +133,30 @@
               <span>{{ $checkoutReady ? 'مجموع المنتجات' : 'مجموع السلة الحالي (يشمل منتجات تحتاج إلى معالجة)' }}</span>
               <strong class="shrink-0 whitespace-nowrap font-bold text-ink" data-grand-total><bdi>{{ number_format($subtotal, 2) }} {{ $currency }}</bdi></strong>
             </div>
+            {{-- FE-DEL-01: a line without a preparation time is never counted as zero days; while one exists, the value
+                 is the longest *specified* time and is not presented as the cart's maximum. --}}
+            @php($cartDays = $cartItems->map(fn ($item) => $effectivePreparationDays($item->product)))
+            @php($cartPreparationDays = $cartDays->filter(fn ($days) => $days !== null)->max())
+            @php($cartPreparationIncomplete = $cartDays->contains(fn ($days) => $days === null))
+            @if ($cartItems->isNotEmpty())
+            <div class="flex items-start gap-3 rounded-[16px] border border-copper/20 bg-copper/10 p-4 text-start" data-cart-preparation-summary
+              data-preparation-days="{{ $cartPreparationDays ?? '' }}" data-preparation-incomplete="{{ $cartPreparationIncomplete ? 'true' : 'false' }}">
+              <i data-lucide="hourglass" class="mt-0.5 h-4 w-4 shrink-0 text-copper" aria-hidden="true"></i>
+              <div>
+                @if ($cartPreparationDays === null)
+                  <p class="text-xs font-semibold leading-5 text-copper">مدة التجهيز</p>
+                  <p class="mt-1 text-sm font-bold leading-6 text-ink">غير محددة لمنتجات سلتك</p>
+                @else
+                  <p class="text-xs font-semibold leading-5 text-copper">{{ $cartPreparationIncomplete ? 'أطول مدة تجهيز محددة في سلتك' : 'أطول مدة تجهيز في سلتك' }}</p>
+                  <p class="mt-1 text-sm font-bold leading-6 text-ink"><bdi>{{ \App\Support\Storefront\ArabicDays::label($cartPreparationDays) }}</bdi></p>
+                  @if ($cartPreparationIncomplete)
+                    <p class="mt-1 text-xs leading-5 text-muted">بعض المنتجات بلا مدة تجهيز محددة، فلا تمثل هذه المدة الحد الأقصى لسلتك.</p>
+                  @endif
+                @endif
+                <p class="mt-1 text-xs leading-5 text-muted">يُسلَّم طلب كل تاجر للتوصيل بعد تجهيزه.</p>
+              </div>
+            </div>
+            @endif
             <div class="rounded-[16px] border border-line bg-canvas p-4 text-start">
               <p class="text-xs font-semibold leading-5 text-muted">قبل تكلفة التوصيل</p>
               <p class="mt-1 text-sm leading-6 text-ink">التوصيل يُحسب لاحقاً لكل تاجر عند إتمام الطلب.</p>

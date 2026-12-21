@@ -8,6 +8,7 @@
 @source "../js/storefront.js";
 @source "../js/storefront-browse.js";
 @source "../js/storefront-product.js";
+@source "../js/storefront-delivery-schedule.js";
 
 @theme {
     --color-ink: #2b2b26;

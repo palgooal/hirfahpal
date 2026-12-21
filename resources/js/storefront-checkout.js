@@ -1,4 +1,5 @@
 import { addressLocations } from './storefront-address-location-fields.js';
+import { initDeliverySchedule } from './storefront-delivery-schedule.js';
 
 const $ = window.jQuery;
 
@@ -19,6 +20,8 @@ if ($) {
         const $confirmOrderModal = $('#confirmOrderModal');
         const currency = 'ILS';
         const vendorCount = $('[data-vendor-delivery-fee]').length;
+        // FE-DEL-01: the requested delivery schedule section (absent unless live, or a local preview).
+        const deliverySchedule = initDeliverySchedule(document.querySelector('[data-delivery-schedule]'));
 
         function formatAmount(amount) {
             return `${Number(amount || 0).toFixed(2)} ${currency}`;
@@ -156,10 +159,13 @@ if ($) {
         });
 
         $('#placeOrderButton').on('click', function () {
+            // FE-DEL-01: validate() only blocks when the live schedule is required; a preview never blocks.
+            const scheduleReady = deliverySchedule ? deliverySchedule.validate() : true;
             if (!getSelectedPayment()) {
                 showPaymentError();
                 return;
             }
+            if (!scheduleReady) return;
 
             openModal();
         });

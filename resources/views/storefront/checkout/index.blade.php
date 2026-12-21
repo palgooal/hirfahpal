@@ -1,3 +1,30 @@
+@php
+  // FE-DEL-01: a product's effective preparation time is its own preparation_days, else its store's.
+  $effectivePreparationDays = fn ($product) => $product->preparation_days ?? $product->vendor?->profile?->preparation_days;
+  // A line without a preparation time is never counted as zero days: $orderPreparationDays is the longest *specified*
+  // time, and $orderPreparationIncomplete says whether any line has none (then it is not the order's maximum).
+  $orderDays = $cartItems->map(fn ($item) => $effectivePreparationDays($item->product));
+  $orderPreparationDays = $orderDays->filter(fn ($days) => $days !== null)->max();
+  $orderPreparationIncomplete = $orderDays->contains(fn ($days) => $days === null);
+  // FE-DEL-01: the delivery schedule is live only once the backend passes $deliveryScheduling (see the handover); before
+  // that it is a labelled, non-submitting preview in the local environment and absent everywhere else.
+  $deliveryScheduling = $deliveryScheduling ?? null;
+  $scheduleMode = is_array($deliveryScheduling) ? 'live' : (app()->isLocal() ? 'preview' : 'off');
+  $scheduleConfig = [
+      'mode' => $scheduleMode,
+      'required' => $scheduleMode === 'live' && (bool) ($deliveryScheduling['required'] ?? true),
+      'earliestDate' => $deliveryScheduling['earliest_date'] ?? null,
+      'latestDate' => $deliveryScheduling['latest_date'] ?? null,
+      'unavailableDates' => array_values($deliveryScheduling['unavailable_dates'] ?? []),
+      'slots' => collect($deliveryScheduling['slots'] ?? [])->map(fn ($slot) => ['key' => $slot['key'], 'available' => (bool) ($slot['available'] ?? true)])->values()->all(),
+      'preparationDays' => $orderPreparationDays,
+      'preparationIncomplete' => $orderPreparationIncomplete,
+      'selectedDate' => $scheduleMode === 'live' ? old('requested_delivery_date') : null,
+      // Local preview only, and only one of the mock module's known states.
+      'previewState' => $scheduleMode === 'preview' && in_array(request()->query('schedule_preview'), ['loading', 'empty', 'unavailable', 'required'], true)
+          ? request()->query('schedule_preview') : null,
+  ];
+@endphp
 <form id="checkoutForm" method="POST" action="{{ route('customer.checkout.store') }}">@csrf
 <main data-checkout-page>
   <section class="border-b border-line/60 bg-canvas px-4 py-6 lg:px-8">
@@ -175,6 +202,7 @@
                 <div class="min-w-0 text-start">
                   <h3 class="text-base font-bold leading-6 text-ink">{{ $item->product->name }}</h3>
                   <p class="mt-1 text-xs leading-5 text-muted">{{ $item->product->short_description }}</p>
+                  <div class="mt-2">@include('storefront.partials.preparation-time', ['product' => $item->product])</div>
                   <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:max-w-[420px]">
                     <div>
                       <span class="block text-[11px] font-semibold leading-4 text-muted">سعر القطعة</span>
@@ -197,11 +225,20 @@
 
             </div>
 
+            @include('storefront.partials.vendor-preparation', ['items' => $items, 'effectivePreparationDays' => $effectivePreparationDays])
+
             <footer class="grid gap-3 border-t border-line bg-canvas px-4 py-4 text-start sm:px-5">
               <div class="flex items-center justify-between gap-4">
                 <span class="text-sm font-semibold leading-6 text-muted">المجموع الفرعي</span>
                 <strong class="text-xl font-bold leading-8 text-ink"><bdi>{{ number_format($items->sum(fn ($item) => $item->quantity * $item->product->sellingPrice()), 2) }} {{ $currency }}</bdi></strong>
               </div>
+              @if ($scheduleMode !== 'off')
+              {{-- FE-DEL-01: every vendor sub-order inherits the parent order's requested schedule. --}}
+              <div class="flex items-start justify-between gap-4">
+                <span class="text-sm font-semibold leading-6 text-muted">موعد التوصيل</span>
+                <span data-vendor-schedule class="text-end text-sm font-semibold leading-6 text-ink">يتبع موعد الطلب</span>
+              </div>
+              @endif
               <div class="flex items-center justify-between gap-4">
                 <span class="text-sm font-semibold leading-6 text-muted">توصيل هذا التاجر</span>
                 <strong data-vendor-delivery-fee class="text-base font-bold leading-7 text-ink"><bdi>{{ number_format($deliveryTotal / max(1, $cartGroups->count()), 2) }} {{ $currency }}</bdi></strong>
@@ -215,6 +252,10 @@
 @endforeach
 
         </section>
+
+        @if ($scheduleMode !== 'off')
+          @include('storefront.checkout.partials.delivery-schedule')
+        @endif
 
         <section data-payment-selector class="rounded-[20px] border border-line bg-surface p-5 shadow-card sm:p-6" aria-labelledby="paymentTitle">
           <div class="flex flex-col gap-2 border-b border-line pb-5 text-start sm:flex-row sm:items-start sm:justify-between">
@@ -303,6 +344,13 @@
             <span class="block text-xs font-semibold leading-5 text-muted">طريقة الدفع المختارة</span>
             <strong data-selected-payment class="mt-1 block text-sm font-bold leading-6 text-ink">لم يتم الاختيار بعد</strong>
           </div>
+          @if ($scheduleMode !== 'off')
+          <div class="mt-3 rounded-[16px] border border-line bg-canvas p-4 text-start" data-summary-schedule>
+            <span class="flex items-center gap-1.5 text-xs font-semibold leading-5 text-muted"><i data-lucide="calendar-days" class="h-3.5 w-3.5" aria-hidden="true"></i>موعد التوصيل المطلوب</span>
+            <strong data-selected-schedule class="mt-1 block text-sm font-bold leading-6 text-ink">لم يتم الاختيار بعد</strong>
+            @if ($scheduleMode === 'preview')<span class="mt-1 block text-[11px] font-semibold leading-4 text-[#7a5418]">معاينة: لا يُرسل مع الطلب</span>@endif
+          </div>
+          @endif
           <button id="placeOrderButton" type="button" aria-disabled="true"
             class="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-olive px-5 text-sm font-bold text-surface opacity-70 shadow-sm transition-colors">
             <span>تأكيد الطلب</span>
@@ -325,7 +373,7 @@
           تأكيد نهائي مطلوب
         </span>
         <h2 id="confirmOrderTitle" class="text-[24px] font-bold leading-9 text-ink">تنويه: بعد تأكيد الطلب لا يمكن إلغاؤه</h2>
-        <p class="mt-2 text-sm leading-6 text-muted">راجع المبلغ وطريقة الدفع. عند الضغط على التأكيد النهائي سيتم إنشاء الطلبات الفرعية للتجار.</p>
+        <p class="mt-2 text-sm leading-6 text-muted">راجع المبلغ وطريقة الدفع{{ $scheduleMode !== 'off' ? ' وموعد التوصيل' : '' }}. عند الضغط على التأكيد النهائي سيتم إنشاء الطلبات الفرعية للتجار.</p>
       </div>
       <button type="button" data-close-confirm-modal
         class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-muted hover:text-ink"
@@ -337,6 +385,16 @@
         <span class="font-semibold text-muted">طريقة الدفع</span>
         <strong data-confirm-payment class="text-ink"></strong>
       </div>
+      @if ($scheduleMode !== 'off')
+      <div class="flex items-start justify-between gap-4 rounded-[14px] border border-line bg-canvas px-4 py-3" data-confirm-schedule-row>
+        <span class="shrink-0 font-semibold text-muted">موعد التوصيل</span>
+        <span class="text-end">
+          <strong data-selected-schedule class="block text-ink">لم يتم الاختيار بعد</strong>
+          <span class="block text-xs leading-5 text-muted">لكل الطلبات الفرعية، ويوصل كل تاجر طلبه بشكل مستقل.</span>
+          @if ($scheduleMode === 'preview')<span class="block text-[11px] font-semibold leading-4 text-[#7a5418]">معاينة: لا يُرسل مع الطلب</span>@endif
+        </span>
+      </div>
+      @endif
       <div class="flex items-center justify-between gap-4 rounded-[14px] border border-line bg-canvas px-4 py-3">
         <span class="font-semibold text-muted">المجموع الكلي</span>
         <strong data-grand-total data-subtotal="{{ $subtotal }}" class="text-lg font-bold text-olive"><bdi>{{ number_format($subtotal + $deliveryTotal, 2) }} {{ $currency }}</bdi></strong>

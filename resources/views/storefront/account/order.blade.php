@@ -105,6 +105,8 @@
           </div>
 
           <div class="flex min-w-0 flex-col gap-6">
+            @include('storefront.account.order-delivery-schedule')
+
             <section class="rounded-[20px] border border-line bg-surface p-5 text-start shadow-card" aria-labelledby="deliveryAddressTitle" data-delivery-address>
               <h2 id="deliveryAddressTitle" class="flex items-center gap-2 text-base font-bold text-ink"><i data-lucide="map-pin" class="h-4 w-4 text-copper"></i>عنوان التوصيل</h2>
               @if (in_array($address->source, [\App\Support\Orders\DeliveryAddress::SOURCE_CHECKOUT, \App\Support\Orders\DeliveryAddress::SOURCE_LEGACY_SAVED_ADDRESS], true))

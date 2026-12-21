@@ -128,6 +128,8 @@
                 data-lucide="truck" class="h-4 w-4"></i></span>
             <p class="text-xs"><strong class="block">شحن مباشر</strong><span class="text-[10px] text-muted">{{ $product->vendor->profile->location_name }}</span></p>
           </div>
+          {{-- FE-DEL-01: this product's effective preparation time (its own, else its store's). --}}
+          @include('storefront.partials.preparation-time', ['product' => $product, 'variant' => 'card'])
         </div>
         <article class="mt-6 rounded-[24px] border border-line bg-surface p-5 shadow-sm">
           <div class="flex items-center gap-4"><span
