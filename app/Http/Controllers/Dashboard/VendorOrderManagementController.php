@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\Vendor;
 use App\Models\VendorOrder;
+use App\Notifications\DeliveryTaskAssigned;
 use App\Support\Inventory\StockReservationLifecycle;
 use App\Support\Orders\DeliveryReasons;
 use App\Support\Orders\DriverCash;
@@ -290,7 +291,7 @@ class VendorOrderManagementController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        DB::transaction(function () use ($request, $vendorOrder, $data) {
+        $assignment = DB::transaction(function () use ($request, $vendorOrder, $data): DeliveryAssignment {
             // VEN-BE-020 (slice 2A): the vendor order is locked and its status re-read before any write, so assignments
             // through this route are serialized per vendor order (a second request waits, then sees the first one's row).
             $lockedOrder = VendorOrder::query()->whereKey($vendorOrder->id)->lockForUpdate()->firstOrFail();
@@ -336,12 +337,13 @@ class VendorOrderManagementController extends Controller
             // retain that attempt and start a new one instead of silently changing custody history.
             if ($currentAssignment?->status === 'assigned') {
                 $currentAssignment->update($assignmentData);
+                $assignment = $currentAssignment;
             } else {
                 if ($lockedOrder->status === 'assigned' && $currentAssignment?->status === 'accepted') {
                     $currentAssignment->update(['status' => 'cancelled']);
                 }
 
-                DeliveryAssignment::query()->create([
+                $assignment = DeliveryAssignment::query()->create([
                     'vendor_order_id' => $lockedOrder->id,
                     ...$assignmentData,
                 ]);
@@ -351,7 +353,11 @@ class VendorOrderManagementController extends Controller
                 'delivery_driver_id' => $data['delivery_driver_id'],
                 'status' => 'assigned',
             ]);
+
+            return $assignment->load(['vendorOrder.order', 'deliveryDriver']);
         });
+
+        $assignment->deliveryDriver?->notify(new DeliveryTaskAssigned($assignment));
 
         return back()->with('success', t('dashboard.Driver_assigned_successfully', 'Delivery driver assigned successfully.'));
     }

@@ -38,7 +38,7 @@ class DeliveryDriverAssignmentJson
 
     /** Identifiers, statuses and the payment method; never the totals (the cash to collect is not defined per vendor order). */
     private const ORDER = ['id', 'number', 'customer_id', 'customer_address_id', 'status', 'payment_method', 'payment_status',
-        'created_at', 'updated_at'];
+        'requested_delivery_date', 'delivery_time_slot', 'created_at', 'updated_at'];
 
     /** Whether and how the order is paid; never amount, refunded_amount, provider, provider_reference or payload. */
     private const PAYMENT = ['method', 'status', 'paid_at'];

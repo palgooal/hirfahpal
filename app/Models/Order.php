@@ -36,6 +36,8 @@ class Order extends Model
         'discount_total',
         'grand_total',
         'notes',
+        'requested_delivery_date',
+        'delivery_time_slot',
         'completed_at',
         ...self::DELIVERY_COLUMNS,
     ];
@@ -54,6 +56,7 @@ class Order extends Model
             'discount_total' => 'decimal:2',
             'grand_total' => 'decimal:2',
             'completed_at' => 'datetime',
+            'requested_delivery_date' => 'date',
             'delivery_latitude' => 'decimal:7',
             'delivery_longitude' => 'decimal:7',
         ];

@@ -243,7 +243,7 @@ class OrderController extends Controller
                 'note' => 'Delivery driver assigned by vendor.',
             ]);
 
-            return $assignment->load(['vendorOrder', 'deliveryDriver']);
+            return $assignment->load(['vendorOrder.order', 'deliveryDriver']);
         });
 
         $assignment->deliveryDriver?->notify(new DeliveryTaskAssigned($assignment));

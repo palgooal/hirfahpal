@@ -10,6 +10,7 @@ use App\Models\Region;
 use App\Models\Vendor;
 use App\Support\Storefront\CartAvailability;
 use App\Support\Storefront\ProductPageData;
+use App\Support\Storefront\DeliveryScheduling;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
@@ -117,6 +118,7 @@ class StorefrontPageController extends Controller
                 ->orderBy('name')
                 ->get(),
             'regions' => Region::query()->where('status', 'active')->orderBy('name')->get(),
+            'deliveryScheduling' => DeliveryScheduling::forProducts($data['cartItems']->pluck('product')),
         ]));
     }
 

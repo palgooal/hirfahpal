@@ -283,7 +283,8 @@ export function initDeliverySchedule(section) {
         setEmpty(false);
         // A date restored from the previous submission is kept only if it is still selectable.
         state.date = isSelectable(data.selectedDate) ? data.selectedDate : null;
-        setMonth(state.date ? fromIso(state.date) : firstSelectable, state.date || toIso(firstSelectable));
+        const calendarStart = fromIso(data.calendarStartDate);
+        setMonth(state.date ? fromIso(state.date) : (calendarStart || firstSelectable), state.date || toIso(firstSelectable));
         renderSummaries();
     }
 

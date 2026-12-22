@@ -20,6 +20,7 @@
       'preparationDays' => $orderPreparationDays,
       'preparationIncomplete' => $orderPreparationIncomplete,
       'selectedDate' => $scheduleMode === 'live' ? old('requested_delivery_date') : null,
+      'calendarStartDate' => $deliveryScheduling['calendar_start_date'] ?? null,
       // Local preview only, and only one of the mock module's known states.
       'previewState' => $scheduleMode === 'preview' && in_array(request()->query('schedule_preview'), ['loading', 'empty', 'unavailable', 'required'], true)
           ? request()->query('schedule_preview') : null,

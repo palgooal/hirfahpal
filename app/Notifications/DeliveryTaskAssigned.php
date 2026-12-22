@@ -25,6 +25,8 @@ class DeliveryTaskAssigned extends Notification
             'delivery_assignment_id' => $this->assignment->id,
             'vendor_order_id' => $this->assignment->vendor_order_id,
             'vendor_order_number' => $this->assignment->vendorOrder?->number ?? '',
+            'requested_delivery_date' => $this->assignment->vendorOrder?->order?->requested_delivery_date?->toDateString(),
+            'delivery_time_slot' => $this->assignment->vendorOrder?->order?->delivery_time_slot,
         ];
     }
 }

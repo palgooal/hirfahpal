@@ -27,7 +27,7 @@ class CustomerOrderJson
 {
     /** The customer's own order: identifiers, statuses, totals, their note and timestamps. */
     private const ORDER = ['id', 'number', 'customer_id', 'customer_address_id', 'status', 'payment_method', 'payment_status',
-        'subtotal', 'delivery_total', 'discount_total', 'grand_total', 'notes', 'completed_at', 'created_at', 'updated_at'];
+        'subtotal', 'delivery_total', 'discount_total', 'grand_total', 'notes', 'requested_delivery_date', 'delivery_time_slot', 'completed_at', 'created_at', 'updated_at'];
 
     /** Never commission_amount, vendor_response_due_at, rejection_reason or delivery_driver_id. */
     private const VENDOR_ORDER = ['id', 'number', 'order_id', 'vendor_id', 'status', 'subtotal', 'delivery_fee', 'total',

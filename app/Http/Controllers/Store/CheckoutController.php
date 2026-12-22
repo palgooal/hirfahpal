@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
+use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\CustomerAddress;
 use App\Models\Governorate;
@@ -10,12 +11,15 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\VendorOrder;
+use App\Notifications\OrderDeliveryScheduled;
 use App\Notifications\VendorOrderPlaced;
 use App\Support\Locations\LocationPair;
 use App\Support\Orders\DeliveryAddress;
 use App\Support\Storefront\CartAvailability;
 use App\Support\Storefront\CustomerOrderJson;
 use App\Support\Storefront\DeliveryAddressRules;
+use App\Support\Storefront\DeliveryScheduling;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,6 +48,10 @@ class CheckoutController extends Controller
             'delivery_fees' => ['array'],
             'delivery_fees.*' => ['numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            // Browser checkout must explicitly book a slot. JSON clients from before scheduling existed keep working;
+            // they are assigned the first legal date and morning slot below.
+            'requested_delivery_date' => [$request->expectsJson() ? 'nullable' : 'required', 'date_format:Y-m-d'],
+            'delivery_time_slot' => [$request->expectsJson() ? 'nullable' : 'required', 'in:morning,afternoon,evening'],
             'recipient_name' => [$addressField, 'string', 'max:255'],
             'phone' => [$addressField, 'string', 'max:32'],
             'region_id' => ['nullable', 'integer', 'exists:regions,id'],
@@ -70,6 +78,21 @@ class CheckoutController extends Controller
                 if ($governorate === null || (int) $governorate->region_id !== $regionId) {
                     $validator->errors()->add('region_id', 'The selected region does not belong to the selected governorate.');
                 }
+            }
+        })->after(function ($validator) use ($request): void {
+            if ($validator->errors()->has('requested_delivery_date') || ! filled($request->input('requested_delivery_date'))) {
+                return;
+            }
+
+            try {
+                $selected = CarbonImmutable::createFromFormat('Y-m-d', (string) $request->input('requested_delivery_date'))->startOfDay();
+            } catch (\Throwable) {
+                return;
+            }
+            $cart = $this->checkoutCart($request, $request->user('customer')->id);
+            $minimum = DeliveryScheduling::minimumDate($cart->items->pluck('product'));
+            if ($selected->lt($minimum)) {
+                $validator->errors()->add('requested_delivery_date', 'The selected delivery date is earlier than the preparation and delivery time.');
             }
         })->validate();
 
@@ -148,6 +171,14 @@ class CheckoutController extends Controller
                 ->load(['vendor.profile'])
                 ->keyBy('id');
 
+            $minimumDeliveryDate = DeliveryScheduling::minimumDate($lockedProducts->values());
+            $requestedDeliveryDate = isset($data['requested_delivery_date'])
+                ? CarbonImmutable::createFromFormat('Y-m-d', $data['requested_delivery_date'])->startOfDay()
+                : $minimumDeliveryDate;
+            if ($requestedDeliveryDate->lt($minimumDeliveryDate)) {
+                throw ValidationException::withMessages(['requested_delivery_date' => 'The selected delivery date is earlier than the preparation and delivery time.']);
+            }
+
             $groupedItems = $cart->items->groupBy(fn ($item) => $item->product->vendor_id);
             $subtotal = $cart->items->sum(fn ($item) => $item->quantity * $lockedProducts->get($item->product_id)?->sellingPrice());
             // Never trust browser-provided delivery fees. Each vendor sub-order is a delivery task, so it receives
@@ -169,6 +200,8 @@ class CheckoutController extends Controller
                 'delivery_total' => $deliveryTotal,
                 'grand_total' => $subtotal + $deliveryTotal,
                 'notes' => $data['notes'] ?? null,
+                'requested_delivery_date' => $requestedDeliveryDate->toDateString(),
+                'delivery_time_slot' => $data['delivery_time_slot'] ?? 'morning',
                 ...$deliveryColumns,
             ]);
 
@@ -231,6 +264,7 @@ class CheckoutController extends Controller
         $order->vendorOrders->each(function (VendorOrder $vendorOrder): void {
             $vendorOrder->vendor?->notify(new VendorOrderPlaced($vendorOrder));
         });
+        Admin::query()->where('status', 'active')->each(fn (Admin $admin) => $admin->notify(new OrderDeliveryScheduled($order)));
 
         return $request->expectsJson()
             ? response()->json(CustomerOrderJson::order($order->load(['vendorOrders.items', 'payment'])), 201)

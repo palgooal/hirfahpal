@@ -57,6 +57,13 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 h-100">
+                            <small class="text-muted">موعد التوصيل المطلوب</small>
+                            <div class="fw-semibold">{{ $vendorOrder->order?->requested_delivery_date?->format('Y-m-d') ?? '-' }}</div>
+                            <div class="text-muted">{{ $vendorOrder->order?->delivery_time_slot ?? '-' }}</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

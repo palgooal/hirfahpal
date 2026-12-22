@@ -38,7 +38,7 @@ class VendorOrderJson
      * address references, or the delivery address (the vendor hands the order to the delivery; the driver alone deals with
      * the recipient, SRS §2.2-2.3; ORD-BE-001's vendor part).
      */
-    private const ORDER = ['id', 'number', 'status', 'created_at', 'updated_at'];
+    private const ORDER = ['id', 'number', 'status', 'requested_delivery_date', 'delivery_time_slot', 'created_at', 'updated_at'];
 
     private const CUSTOMER = ['id', 'name'];
 

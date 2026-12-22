@@ -27,6 +27,8 @@ class VendorOrderPlaced extends Notification
             'order_number' => $this->vendorOrder->number,
             'product_name' => $items->first()?->product_name ?? '',
             'item_count' => $items->sum('quantity'),
+            'requested_delivery_date' => $this->vendorOrder->order?->requested_delivery_date?->toDateString(),
+            'delivery_time_slot' => $this->vendorOrder->order?->delivery_time_slot,
         ];
     }
 }
