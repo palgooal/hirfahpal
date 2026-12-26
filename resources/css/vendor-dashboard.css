@@ -2172,6 +2172,29 @@ html.vendor-shell .vendor-order-details .card {
   margin-bottom: 0;
 }
 
+html.vendor-shell .vendor-order-progress {
+  display: grid;
+  gap: .5rem;
+  padding: 0;
+  margin: 1rem 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  html.vendor-shell .vendor-order-progress { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+html.vendor-shell .vendor-order-progress li {
+  padding: .75rem;
+  border: 1px solid var(--color-hf-line);
+  border-radius: .75rem;
+  color: var(--color-hf-muted);
+}
+
+html.vendor-shell .vendor-order-progress li[data-progress-stage="current"] { border-color: var(--color-hf-olive); color: var(--color-hf-olive); }
+html.vendor-shell .vendor-order-progress li[data-progress-stage="done"] { background: #f0f4e9; color: var(--color-hf-olive); }
+html.vendor-shell .vendor-order-progress small { display: block; margin-top: .25rem; }
+
 /* ORD-02A (step 4): back to the orders list as the vendor left it; the arrow points back along the reading direction. */
 html.vendor-shell .vendor-order-details-back {
   display: inline-flex;

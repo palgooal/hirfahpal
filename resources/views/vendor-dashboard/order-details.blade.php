@@ -157,6 +157,12 @@
                 <section class="card" aria-labelledby="vendor-order-timeline-title">
                     <div class="card-body">
                         <h2 class="vendor-section-title" id="vendor-order-timeline-title">{{ t('vendor.Order_Details_Timeline', 'Order timeline') }}</h2>
+                        <ol class="vendor-order-progress" data-order-progress data-stage-done="مكتملة" data-stage-current="المرحلة الحالية" data-stage-upcoming="قادمة" aria-label="مسار الطلب">
+                            @foreach (\App\Support\Orders\VendorOrderProgress::stages($details['status']) as $label => $stage)
+                                <li data-progress-stage="{{ $stage }}"><strong>{{ $label }}</strong><small>{{ ['done' => 'مكتملة', 'current' => 'المرحلة الحالية', 'upcoming' => 'قادمة'][$stage] }}</small></li>
+                            @endforeach
+                        </ol>
+                        <p class="vendor-order-details-muted" data-progress-stopped @if (! \App\Support\Orders\VendorOrderProgress::isStopped($details['status'])) hidden @endif>توقف مسار الطلب: <span data-progress-stopped-status>{{ $statuses[$details['status']] ?? $details['status'] }}</span></p>
                         <ol class="vendor-order-timeline" data-details-timeline></ol>
                     </div>
                 </section>

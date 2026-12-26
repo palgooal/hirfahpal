@@ -4,7 +4,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { DETAIL_ACTIONS, fetchDetails, orderView, parseJson, refreshOutcome, TIMELINE_KEYS, timelineEntries } from '../../resources/js/vendor-order-details.js';
+import { DETAIL_ACTIONS, fetchDetails, orderView, parseJson, progressStages, refreshOutcome, TIMELINE_KEYS, timelineEntries } from '../../resources/js/vendor-order-details.js';
+
+test('the progress moves from preparing through delivery to completion', () => {
+    assert.deepEqual(progressStages('preparing'), ['current', 'upcoming', 'upcoming']);
+    assert.deepEqual(progressStages('out_for_delivery'), ['done', 'current', 'upcoming']);
+    assert.deepEqual(progressStages('completed'), ['done', 'done', 'done']);
+});
 
 const CONTRACT = {
     id: 12, number: 'HF-500012-V1', status: 'accepted', created_at: '2026-10-21T09:00:00.000000Z',

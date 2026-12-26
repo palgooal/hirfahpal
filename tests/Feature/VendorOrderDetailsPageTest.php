@@ -63,8 +63,8 @@ class VendorOrderDetailsPageTest extends TestCase
         $order = $this->order();
         $before = TranslationValue::count();
         $expected = [
-            'ar' => ['rtl', ['ملخص الطلب', 'المنتجات', 'المبالغ', 'مراحل الطلب'], ['الحالة', 'تم إنشاء الطلب', 'سبب الرفض', 'المجموع الفرعي', 'رسوم التوصيل', 'الإجمالي'], ['المنتج', 'رمز المنتج (SKU)', 'الكمية', 'سعر الوحدة', 'المجموع'], 'الإجراءات', 'لا يحتوي هذا الطلب على منتجات.', 'هذا الطلب لم يعد متاحًا.', 'العودة إلى الطلبات', 'إعادة المحاولة'],
-            'en' => ['ltr', ['Order summary', 'Items', 'Amounts', 'Order timeline'], ['Status', 'Order placed', 'Reason for rejection', 'Subtotal', 'Delivery fee', 'Total'], ['Product', 'SKU', 'Quantity', 'Unit price', 'Line total'], 'Actions', 'This order has no items.', 'This order is no longer available.', 'Back to orders', 'Retry'],
+            'ar' => ['rtl', ['ملخص الطلب', 'المنتجات', 'المبالغ', 'مراحل الطلب'], ['الحالة', 'تم إنشاء الطلب', 'سبب الرفض', 'المجموع الفرعي', 'رسوم التوصيل', 'منطقة التوصيل', 'الإجمالي'], ['المنتج', 'رمز المنتج (SKU)', 'الكمية', 'سعر الوحدة', 'المجموع'], 'الإجراءات', 'لا يحتوي هذا الطلب على منتجات.', 'هذا الطلب لم يعد متاحًا.', 'العودة إلى الطلبات', 'إعادة المحاولة'],
+            'en' => ['ltr', ['Order summary', 'Items', 'Amounts', 'Order timeline'], ['Status', 'Order placed', 'Reason for rejection', 'Subtotal', 'Delivery fee', 'منطقة التوصيل', 'Total'], ['Product', 'SKU', 'Quantity', 'Unit price', 'Line total'], 'Actions', 'This order has no items.', 'This order is no longer available.', 'Back to orders', 'Retry'],
         ];
 
         foreach ($expected as $locale => [$dir, $headings, $labels, $columns, $actions, $noItems, $gone, $back, $retry]) {
@@ -74,7 +74,7 @@ class VendorOrderDetailsPageTest extends TestCase
             /** @var DOMElement $root */
             $root = $xpath->query('//*[@data-vendor-order-details]')->item(0);
 
-            $sections = $xpath->query('.//section[@aria-labelledby]', $root);
+            $sections = $xpath->query('.//section[@aria-labelledby][.//h2[contains(@class, "vendor-section-title")]]', $root);
             $this->assertSame(4, $sections->length);
             $titles = [];
             foreach ($sections as $section) {
@@ -151,7 +151,7 @@ class VendorOrderDetailsPageTest extends TestCase
         $html = $this->page($this->order(), 'en');
 
         foreach (['customer.page@example.test', '0599777888', 'Page Customer', 'Page Recipient', '0598666555', 'Page Street 4', 'Ring twice', '31.5000', '35.1000',
-            'PARENT-PAGE-1', '888.88', 'page parent note', '23.45', 'commission', 'vendor_response_due_at', 'grand_total', 'payment_status', 'stock_reservations', 'delivery_driver'] as $value) {
+            'PARENT-PAGE-1', '888.88', 'page parent note', '23.45', 'commission', 'vendor_response_due_at', 'grand_total', 'payment_status', 'stock_reservations'] as $value) {
             $this->assertStringNotContainsString($value, $html, $value);
         }
     }

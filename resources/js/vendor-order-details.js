@@ -16,6 +16,16 @@ export const DETAIL_ACTIONS = ['accept', 'reject', 'preparing', 'ready'];
 /** The timeline, in lifecycle order: created_at, then the contract's timestamps (there is no preparing timestamp). */
 export const TIMELINE_KEYS = ['created_at', 'accepted_at', 'rejected_at', 'ready_at', 'delivered_at', 'customer_receipt_confirmed_at', 'completed_at'];
 
+/** The same three stages rendered by the server, updated after a vendor action refreshes this page. */
+export function progressStages(status) {
+    return {
+        accepted: ['current', 'upcoming', 'upcoming'], preparing: ['current', 'upcoming', 'upcoming'],
+        ready_for_delivery: ['done', 'upcoming', 'upcoming'], assigned: ['done', 'upcoming', 'upcoming'],
+        out_for_delivery: ['done', 'current', 'upcoming'],
+        delivered: ['done', 'done', 'done'], completed: ['done', 'done', 'done'],
+    }[status] ?? ['upcoming', 'upcoming', 'upcoming'];
+}
+
 /** JSON from a data attribute; anything unreadable is {}. */
 export function parseJson(raw) {
     try {
@@ -133,6 +143,15 @@ function init() {
     });
 
     const render = () => {
+        const stageStates = progressStages(view.status);
+        const progress = root.querySelector('[data-order-progress]');
+        progress.querySelectorAll('[data-progress-stage]').forEach((stage, index) => {
+            stage.dataset.progressStage = stageStates[index];
+            stage.querySelector('small').textContent = progress.dataset[`stage${stageStates[index][0].toUpperCase()}${stageStates[index].slice(1)}`];
+        });
+        const stopped = root.querySelector('[data-progress-stopped]');
+        stopped.hidden = !['rejected', 'cancelled'].includes(view.status);
+        root.querySelector('[data-progress-stopped-status]').textContent = texts.statuses?.[view.status] ?? view.status;
         const assignment = root.querySelector('[data-driver-assignment]');
         if (assignment) assignment.hidden = view.status !== 'ready_for_delivery';
         const badge = document.createElement('span');

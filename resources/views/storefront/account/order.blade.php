@@ -59,6 +59,21 @@
                   <span data-vendor-order-status class="w-fit rounded-full border border-olive/20 bg-olive/10 px-3 py-1 text-xs font-bold text-olive">{{ config('marketplace.vendor_statuses.'.$vendorOrder->status, $vendorOrder->status) }}</span>
                 </header>
 
+                @php($progress = \App\Support\Orders\VendorOrderProgress::stages($vendorOrder->status))
+                <div class="border-b border-line px-5 py-4 sm:px-6" data-order-progress>
+                  <h3 class="mb-3 text-sm font-bold text-ink">مسار الطلب</h3>
+                  <ol class="grid gap-2 sm:grid-cols-3">
+                    @foreach ($progress as $label => $stage)
+                      <li class="rounded-xl border px-3 py-2 text-sm {{ $stage === 'done' ? 'border-olive/30 bg-olive/10 text-olive' : ($stage === 'current' ? 'border-copper/40 bg-copper/10 text-copper' : 'border-line bg-canvas text-muted') }}" data-progress-stage="{{ $stage }}">
+                        <strong class="block">{{ $label }}</strong><span class="text-xs">{{ ['done' => 'مكتملة', 'current' => 'المرحلة الحالية', 'upcoming' => 'قادمة'][$stage] }}</span>
+                      </li>
+                    @endforeach
+                  </ol>
+                  @if (\App\Support\Orders\VendorOrderProgress::isStopped($vendorOrder->status))
+                    <p class="mt-2 text-xs font-semibold text-[#A13D2B]">توقف مسار الطلب: {{ config('marketplace.vendor_statuses.'.$vendorOrder->status, $vendorOrder->status) }}</p>
+                  @endif
+                </div>
+
                 <ul class="divide-y divide-line/70">
                   @foreach ($vendorOrder->items as $orderItem)
                     <li class="grid grid-cols-[64px_minmax(0,1fr)] gap-4 px-5 py-4 sm:grid-cols-[64px_minmax(0,1fr)_auto] sm:items-center sm:px-6" data-order-item>
