@@ -133,6 +133,8 @@ function init() {
     });
 
     const render = () => {
+        const assignment = root.querySelector('[data-driver-assignment]');
+        if (assignment) assignment.hidden = view.status !== 'ready_for_delivery';
         const badge = document.createElement('span');
         badge.className = 'vendor-status-badge';
         badge.dataset.status = view.status;

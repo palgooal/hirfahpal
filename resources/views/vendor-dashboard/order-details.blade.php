@@ -145,6 +145,7 @@
                                 <dt>{{ t('vendor.Order_Details_Delivery_Fee', 'Delivery fee') }}</dt>
                                 <dd data-details-amount="delivery_fee"></dd>
                             </div>
+                            <div><dt>منطقة التوصيل</dt><dd>{{ $deliveryRegion ?? 'غير محددة' }}</dd></div>
                             <div class="is-total">
                                 <dt>{{ t('vendor.Order_List_Total', 'Total') }}</dt>
                                 <dd data-details-amount="total"></dd>
@@ -160,25 +161,25 @@
                     </div>
                 </section>
 
-                @if ($details['status'] === 'ready_for_delivery')
-                    <section class="card" aria-labelledby="vendor-delivery-assignment-title">
+                    <section class="card" aria-labelledby="vendor-delivery-assignment-title" data-driver-assignment @if ($details['status'] !== 'ready_for_delivery') hidden @endif>
                         <div class="card-body">
                             <h2 class="vendor-order-details-subtitle" id="vendor-delivery-assignment-title">تعيين مندوب توصيل</h2>
                             <form method="POST" action="{{ route('vendor.dashboard.orders.assign-driver', $details['id']) }}">
                                 @csrf
                                 @method('PATCH')
                                 <label class="form-label" for="delivery_driver_id">المندوب والمنطقة</label>
+                                @error('delivery_driver_id')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
                                 <select id="delivery_driver_id" name="delivery_driver_id" class="form-select" required>
                                     <option value="">اختر مندوب التوصيل</option>
                                     @foreach ($deliveryDrivers as $driver)
                                         <option value="{{ $driver->id }}">{{ $driver->name }} — {{ $driver->profile?->region?->name ?: 'بدون منطقة' }}</option>
                                     @endforeach
                                 </select>
+                                @if ($deliveryDrivers->isEmpty())<p class="text-muted mt-2">لا يوجد مندوب متاح حالياً.</p>@endif
                                 <button class="btn btn-primary mt-3 w-100" type="submit">إرسال مهمة التوصيل</button>
                             </form>
                         </div>
                     </section>
-                @endif
 
                 @if ($deliveryHistory->isNotEmpty())
                     <section class="card" aria-labelledby="vendor-delivery-history-title">

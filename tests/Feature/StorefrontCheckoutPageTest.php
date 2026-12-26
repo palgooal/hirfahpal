@@ -29,7 +29,13 @@ class StorefrontCheckoutPageTest extends TestCase
             ->assertSee('test-product')->assertSee('50.00 ILS')->assertSee('id="checkoutForm"', false)
             ->assertSee('id="finalConfirmButton" type="submit"', false)
             ->assertSee('data-add-address', false)->assertSee('id="addressChoiceNew"', false)
-            ->assertSee('aria-controls="newAddressForm"', false);
+            ->assertSee('aria-controls="newAddressForm"', false)
+            ->assertSee('data-new-address-fields disabled', false);
+
+        $this->assertStringContainsString(
+            'function setNewAddressFormEnabled(isEnabled)',
+            file_get_contents(resource_path('js/storefront-checkout.js'))
+        );
     }
 
     public function test_new_address_checkout_persists_address_order_and_stock_reservations(): void

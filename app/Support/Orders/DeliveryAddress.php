@@ -3,6 +3,7 @@
 namespace App\Support\Orders;
 
 use App\Models\CustomerAddress;
+use App\Models\Governorate;
 use App\Models\Order;
 use Illuminate\Contracts\Support\Arrayable;
 use JsonSerializable;
@@ -117,6 +118,13 @@ final class DeliveryAddress implements Arrayable, JsonSerializable
             self::SOURCE_LEGACY_SAVED_ADDRESS,
             false,
         );
+    }
+
+    /** The region currently associated with the delivery governorate; older orders may not have one. */
+    public function regionName(): ?string
+    {
+        return $this->governorateId === null ? null : Governorate::query()
+            ->with('region:id,name')->find($this->governorateId)?->region?->name;
     }
 
     /** @return array<string, mixed> */

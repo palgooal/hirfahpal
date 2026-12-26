@@ -102,6 +102,8 @@
           @error('customer_address_id')<p id="checkout-address-error" class="mt-3 text-sm font-semibold text-[#A13D2B]">{{ $message }}</p>@enderror
 
           <div id="newAddressForm" class="mt-5 {{ old('addressChoice', $addresses->isEmpty() ? 'new' : null) === 'new' ? '' : 'hidden' }} rounded-[16px] border border-line bg-canvas p-4">
+            {{-- Hidden required controls still participate in browser validation. Keep the new-address controls disabled until this option is selected. --}}
+            <fieldset data-new-address-fields @disabled(old('addressChoice', $addresses->isEmpty() ? 'new' : null) !== 'new')>
             <div class="grid gap-4 sm:grid-cols-2">
               <label class="text-start">
                 <span class="mb-2 block text-sm font-semibold leading-5 text-ink">اسم العنوان</span>
@@ -167,6 +169,7 @@
                 </button>
               </div>
             </div>
+            </fieldset>
           </div>
         </section>
 

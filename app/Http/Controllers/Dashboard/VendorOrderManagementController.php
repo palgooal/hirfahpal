@@ -315,6 +315,7 @@ class VendorOrderManagementController extends Controller
             $assignmentData = [
                 'delivery_driver_id' => $data['delivery_driver_id'],
                 'assigned_by' => $request->user('admin')->id,
+                'assigned_by_vendor' => false,
                 'status' => 'assigned',
                 'assigned_at' => now(),
                 'notes' => $data['notes'] ?? null,

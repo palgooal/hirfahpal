@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\DeliveryDriver;
+use App\Models\Governorate;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\Region;
@@ -22,6 +23,7 @@ class VendorDriverAssignmentTest extends TestCase
     {
         $vendor = Vendor::factory()->approved()->create();
         $region = Region::query()->create(['name' => 'North', 'slug' => 'north', 'status' => 'active', 'delivery_fee' => 8]);
+        $governorate = Governorate::query()->create(['name' => 'Example governorate', 'slug' => 'example-governorate', 'status' => 'active', 'region_id' => $region->id]);
         $driver = DeliveryDriver::factory()->create();
         $driver->profile()->create([
             'region_id' => $region->id,
@@ -39,6 +41,9 @@ class VendorDriverAssignmentTest extends TestCase
             'subtotal' => 20,
             'delivery_total' => 8,
             'grand_total' => 28,
+            'delivery_address_source' => 'checkout',
+            'delivery_governorate_id' => $governorate->id,
+            'delivery_governorate_name' => $governorate->name,
         ]);
         $vendorOrder = VendorOrder::query()->create([
             'number' => 'VO-VENDOR-DRIVER',
@@ -66,6 +71,14 @@ class VendorDriverAssignmentTest extends TestCase
         $this->assertDatabaseHas('order_status_histories', ['vendor_order_id' => $vendorOrder->id, 'status' => 'delivery_assigned', 'actor_type' => 'vendor', 'actor_id' => $vendor->id]);
 
         AccountSessionIsolation::keepOnly('delivery_driver');
+        $this->actingAs($driver, 'delivery_driver')
+            ->get(route('delivery-driver.dashboard'))
+            ->assertOk()
+            ->assertSee('منطقة التوصيل:')
+            ->assertSee('North')
+            ->assertSee('8.00 ILS')
+            ->assertSee('استلام الطلب');
+
         $this->actingAs($driver, 'delivery_driver')
             ->patchJson(route('delivery-driver.dashboard.assignments.accept', $vendorOrder->deliveryAssignment))
             ->assertOk()

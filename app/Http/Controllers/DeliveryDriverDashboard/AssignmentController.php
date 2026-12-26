@@ -168,7 +168,9 @@ class AssignmentController extends Controller
             $orders->syncParentForVendorOrder($vendorOrder);
         });
 
-        return $this->assignmentResponse($request, $assignment, 'Delivery marked delivered. Awaiting customer receipt confirmation.');
+        return $this->assignmentResponse($request, $assignment, $assignment->assigned_by_vendor
+            ? 'تم تسليم الطلب وإكماله.'
+            : 'Delivery marked delivered. Awaiting customer receipt confirmation.');
     }
 
     /**

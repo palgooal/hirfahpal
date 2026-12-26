@@ -53,6 +53,8 @@ final class DeliveryDriverAssignmentCard
             'number' => $vendorOrder?->number,
             'status' => $assignment->status,
             'store_name' => $profile?->store_name ?? $vendorOrder?->vendor?->name,
+            'delivery_region' => $order && self::isActive($assignment) ? $order->deliveryAddress()->regionName() : null,
+            'delivery_fee' => $vendorOrder ? DriverCash::format(DriverCash::cents($vendorOrder->delivery_fee)) : null,
             'payment_method' => $order ? (self::PAYMENT_METHODS[$order->payment_method] ?? $order->payment_method) : null,
             'items' => $vendorOrder
                 ? $vendorOrder->items->map(fn (OrderItem $item) => ['name' => $item->product_name, 'quantity' => (int) $item->quantity])->values()->all()

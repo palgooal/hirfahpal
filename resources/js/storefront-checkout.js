@@ -90,9 +90,14 @@ if ($) {
             $('#finalConfirmButton').trigger('focus');
         }
 
+        function setNewAddressFormEnabled(isEnabled) {
+            $('#newAddressForm [data-new-address-fields]').prop('disabled', !isEnabled);
+        }
+
         $('input[name="addressChoice"]').on('change', function () {
             const isNewAddress = $(this).val() === 'new';
             $('#newAddressForm').toggleClass('hidden', !isNewAddress);
+            setNewAddressFormEnabled(isNewAddress);
             $('[data-add-address]').attr('aria-expanded', isNewAddress ? 'true' : 'false');
             renderDeliveryFee(isNewAddress
                 ? $('#address-region option:selected').data('deliveryFee')
@@ -184,6 +189,7 @@ if ($) {
 
         renderPaymentSelection('');
         const selectedAddress = $('input[name="addressChoice"]:checked');
+        setNewAddressFormEnabled(selectedAddress.val() === 'new');
         renderDeliveryFee(selectedAddress.val() === 'new'
             ? $('#address-region option:selected').data('deliveryFee')
             : selectedAddress.data('deliveryFee'));

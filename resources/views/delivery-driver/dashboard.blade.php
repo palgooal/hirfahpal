@@ -77,6 +77,8 @@
                         <div class="min-w-0">
                             <p class="text-sm text-slate-500" dir="ltr">{{ $card['number'] }}</p>
                             <h2 class="mt-1 break-words text-xl font-extrabold">{{ $card['store_name'] }}</h2>
+                            @if ($card['delivery_region'])<p class="mt-2 text-sm text-slate-600" data-delivery-region>منطقة التوصيل: <strong>{{ $card['delivery_region'] }}</strong></p>@endif
+                            @if ($card['delivery_fee'] !== null)<p class="mt-1 text-sm text-slate-600" data-delivery-fee>سعر التوصيل: <strong dir="ltr">{{ $card['delivery_fee'] }} ILS</strong></p>@endif
                             @if ($card['payment_method'])
                                 <p class="mt-2 text-sm text-slate-600" data-payment-method>طريقة الدفع: <span class="font-bold text-slate-800">{{ $card['payment_method'] }}</span></p>
                             @endif
@@ -159,7 +161,7 @@
                     @endphp
                     <div class="mt-5 flex flex-wrap gap-3 border-t border-slate-100 pt-4">
                         @if ($assignment->status === 'assigned')
-                            <form method="POST" action="{{ route('delivery-driver.dashboard.assignments.accept', $assignment) }}">@csrf @method('PATCH')<button class="min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">قبول المهمة</button></form>
+                            <form method="POST" action="{{ route('delivery-driver.dashboard.assignments.accept', $assignment) }}">@csrf @method('PATCH')<button class="min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">{{ $assignment->assigned_by_vendor ? 'استلام الطلب' : 'قبول المهمة' }}</button></form>
                             {{-- E2-MVP batch 03: decline before accepting; "أخرى" needs the text (checked on the server). --}}
                             <form method="POST" action="{{ route('delivery-driver.dashboard.assignments.decline', $assignment) }}" class="grid w-full gap-2 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto]" data-decline-form>
                                 @csrf @method('PATCH')
