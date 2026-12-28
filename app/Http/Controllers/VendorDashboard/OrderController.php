@@ -13,6 +13,7 @@ use App\Models\VendorOrder;
 use App\Notifications\DeliveryTaskAssigned;
 use App\Support\Inventory\StockCommitmentException;
 use App\Support\Inventory\StockReservationLifecycle;
+use App\Support\Orders\DeliveryNotifications;
 use App\Support\Orders\DriverCash;
 use App\Support\Orders\OrderStatusLifecycle;
 use App\Support\Orders\VendorOrderJson;
@@ -251,10 +252,12 @@ class OrderController extends Controller
                 'note' => 'Delivery driver assigned by vendor.',
             ]);
 
-            return $assignment->load(['vendorOrder.order', 'deliveryDriver']);
-        });
+            $assignment->load(['vendorOrder.order', 'vendorOrder.vendor', 'deliveryDriver']);
+            $assignment->deliveryDriver->notify(new DeliveryTaskAssigned($assignment));
+            DeliveryNotifications::send($assignment, 'assigned');
 
-        $assignment->deliveryDriver?->notify(new DeliveryTaskAssigned($assignment));
+            return $assignment;
+        });
 
         if (! $request->expectsJson()) {
             return back()->with('success', 'تم إرسال مهمة التوصيل إلى المندوب.');

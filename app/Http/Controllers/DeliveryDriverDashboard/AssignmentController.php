@@ -9,6 +9,7 @@ use App\Models\OrderStatusHistory;
 use App\Models\VendorOrder;
 use App\Notifications\DeliveryTaskAssigned;
 use App\Support\Orders\DeliveryDriverAssignmentJson;
+use App\Support\Orders\DeliveryNotifications;
 use App\Support\Orders\DeliveryReasons;
 use App\Support\Orders\DriverCash;
 use App\Support\Orders\OrderStatusLifecycle;
@@ -166,6 +167,7 @@ class AssignmentController extends Controller
             }
 
             $orders->syncParentForVendorOrder($vendorOrder);
+            DeliveryNotifications::send($lockedAssignment, 'delivered');
         });
 
         return $this->assignmentResponse($request, $assignment, $assignment->assigned_by_vendor

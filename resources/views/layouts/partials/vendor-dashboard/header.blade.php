@@ -1,7 +1,7 @@
 @php
     $vendorOrderNotifications = auth('vendor')->user()
         ->notifications()
-        ->where('type', \App\Notifications\VendorOrderPlaced::class)
+        ->whereIn('type', [\App\Notifications\VendorOrderPlaced::class, \App\Notifications\DeliveryOrderUpdate::class])
         ->latest()
         ->take(8)
         ->get();
@@ -59,7 +59,9 @@
                     <p class="vendor-notifications-heading">{{ t('vendor.Notifications', 'Notifications') }}</p>
                     @forelse ($vendorOrderNotifications as $notification)
                         @php
-                            $vendorOrderMessage = str_replace(
+                            $vendorOrderMessage = $notification->type === \App\Notifications\DeliveryOrderUpdate::class
+                                ? str_replace(':number', (string) ($notification->data['vendor_order_number'] ?? ''), t('vendor.Delivery_Completed_Notification', 'تم تسليم الطلب :number بنجاح'))
+                                : str_replace(
                                 ':product',
                                 (string) ($notification->data['product_name'] ?? ''),
                                 t('vendor.New_Order_Notification', 'New order received: :product')

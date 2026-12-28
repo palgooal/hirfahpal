@@ -4,6 +4,7 @@ namespace App\Http\Controllers\VendorDashboard;
 
 use App\Http\Controllers\Controller;
 use App\Models\VendorOrder;
+use App\Notifications\DeliveryOrderUpdate;
 use App\Notifications\VendorOrderPlaced;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class VendorOrderNotificationController extends Controller
         return $request->user('vendor')
             ->notifications()
             ->whereKey($notification)
-            ->where('type', VendorOrderPlaced::class)
+            ->whereIn('type', [VendorOrderPlaced::class, DeliveryOrderUpdate::class])
             ->firstOrFail();
     }
 }

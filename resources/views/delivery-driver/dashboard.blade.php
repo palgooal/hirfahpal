@@ -49,7 +49,28 @@
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">تم التسليم</p><strong class="mt-1 block text-3xl">{{ $deliveredCount }}</strong></div>
         </section>
 
-        <section class="space-y-4">
+        @php
+            $filters = [
+                'all' => 'كل الطلبات',
+                'new' => 'الطلبات الجديدة',
+                'active' => 'الطلبات قيد التسليم',
+                'completed' => 'الطلبات المكتملة',
+                'rejected' => 'الطلبات المرفوضة',
+                'failed' => 'الطلبات المتعذرة',
+            ];
+        @endphp
+        <nav class="mb-6 flex flex-wrap gap-2" aria-label="تصنيف طلبات التوصيل">
+            @foreach ($filters as $key => $label)
+                <a href="{{ route('delivery-driver.dashboard', ['filter' => $key]) }}"
+                    @class(['inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold', 'border-slate-900 bg-slate-900 text-white' => $filter === $key, 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100' => $filter !== $key])
+                    @if ($filter === $key) aria-current="page" @endif data-assignment-filter="{{ $key }}">
+                    {{ $label }} <span class="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{{ $counts[$key] }}</span>
+                </a>
+            @endforeach
+        </nav>
+
+        <section class="space-y-4" aria-label="{{ $filters[$filter] }}">
+            <h2 class="text-xl font-extrabold">{{ $filters[$filter] }}</h2>
             @forelse ($assignments as $assignment)
                 @php
                     $vendorOrder = $assignment->vendorOrder;
@@ -215,7 +236,7 @@
                     </div>
                 </article>
             @empty
-                <p class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">لا توجد مهام توصيل حالياً.</p>
+                <p class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">{{ $filter === 'all' ? 'لا توجد مهام توصيل حالياً.' : 'لا توجد طلبات في هذا القسم حالياً.' }}</p>
             @endforelse
         </section>
     </main>

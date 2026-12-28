@@ -6,6 +6,7 @@ use App\Http\Controllers\Dashboard\ContactMessageManagementController;
 use App\Http\Controllers\Dashboard\ContentPageManagementController;
 use App\Http\Controllers\Dashboard\CustomerManagementController;
 use App\Http\Controllers\Dashboard\DeliveryDriverManagementController;
+use App\Http\Controllers\Dashboard\DeliveryNotificationController;
 use App\Http\Controllers\Dashboard\DisputeManagementController;
 use App\Http\Controllers\Dashboard\DriverCashController;
 use App\Http\Controllers\Dashboard\LocationManagementController;
@@ -103,6 +104,9 @@ Route::prefix('dashboard')
         Route::get('vendor-media/folders', [VendorMediaLibraryController::class, 'folders'])->name('vendor-media.folders');
         Route::get('vendor-media/folders/{vendor}/media', [VendorMediaLibraryController::class, 'media'])
             ->where('vendor', '[1-9][0-9]{0,18}')->name('vendor-media.media');
+
+        Route::get('delivery-notifications/{notification}', [DeliveryNotificationController::class, 'visit'])->name('delivery-notifications.visit');
+        Route::delete('delivery-notifications/{notification}', [DeliveryNotificationController::class, 'destroy'])->name('delivery-notifications.destroy');
 
         Route::get('vendor-orders', [VendorOrderManagementController::class, 'index'])->name('vendor-orders.index');
         Route::get('vendor-orders/create', [VendorOrderManagementController::class, 'create'])->name('vendor-orders.create');

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Admin;
 use App\Models\Customer;
 use App\Models\DeliveryDriver;
 use App\Models\Governorate;
@@ -10,6 +11,7 @@ use App\Models\OrderStatusHistory;
 use App\Models\Region;
 use App\Models\Vendor;
 use App\Models\VendorOrder;
+use App\Notifications\DeliveryOrderUpdate;
 use App\Notifications\DeliveryTaskAssigned;
 use App\Support\Auth\AccountSessionIsolation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,6 +23,8 @@ class VendorDriverAssignmentTest extends TestCase
 
     public function test_vendor_assigns_an_available_driver_and_the_driver_receives_a_task_notification(): void
     {
+        $admin = Admin::factory()->create(['super_admin' => true, 'status' => 'active']);
+        $otherAdmin = Admin::factory()->create(['super_admin' => false, 'status' => 'active']);
         $vendor = Vendor::factory()->approved()->create();
         $region = Region::query()->create(['name' => 'North', 'slug' => 'north', 'status' => 'active', 'delivery_fee' => 8]);
         $governorate = Governorate::query()->create(['name' => 'Example governorate', 'slug' => 'example-governorate', 'status' => 'active', 'region_id' => $region->id]);
@@ -70,6 +74,12 @@ class VendorDriverAssignmentTest extends TestCase
         $this->assertDatabaseHas('notifications', ['notifiable_type' => DeliveryDriver::class, 'notifiable_id' => $driver->id, 'type' => DeliveryTaskAssigned::class]);
         $this->assertDatabaseHas('order_status_histories', ['vendor_order_id' => $vendorOrder->id, 'status' => 'delivery_assigned', 'actor_type' => 'vendor', 'actor_id' => $vendor->id]);
 
+        $assignedNotice = $admin->notifications()->where('type', DeliveryOrderUpdate::class)->sole();
+        $this->assertSame('assigned', $assignedNotice->data['event']);
+        $this->assertSame($driver->name, $assignedNotice->data['driver_name']);
+        $this->assertSame($vendor->name, $assignedNotice->data['vendor_name']);
+        $this->assertCount(0, $otherAdmin->notifications);
+
         AccountSessionIsolation::keepOnly('delivery_driver');
         $this->actingAs($driver, 'delivery_driver')
             ->get(route('delivery-driver.dashboard'))
@@ -90,6 +100,23 @@ class VendorDriverAssignmentTest extends TestCase
         $this->patchJson(route('delivery-driver.dashboard.assignments.delivered', $vendorOrder->deliveryAssignment), ['collected_amount' => 28])
             ->assertOk()
             ->assertJsonPath('assignment.vendor_order.status', 'completed');
+
+        $deliveredNotice = $vendor->notifications()->where('type', DeliveryOrderUpdate::class)->sole();
+        $this->assertSame('delivered', $deliveredNotice->data['event']);
+        $this->assertSame($vendorOrder->id, $deliveredNotice->data['vendor_order_id']);
+        $this->assertCount(2, $admin->notifications()->where('type', DeliveryOrderUpdate::class)->get());
+        $this->patchJson(route('delivery-driver.dashboard.assignments.delivered', $vendorOrder->deliveryAssignment), ['collected_amount' => 28])->assertStatus(422);
+        $this->assertCount(2, $admin->notifications()->where('type', DeliveryOrderUpdate::class)->get());
+
+        AccountSessionIsolation::keepOnly('vendor');
+        $this->actingAs($vendor, 'vendor')->get(route('vendor.dashboard.orders.details', $vendorOrder))->assertOk()->assertSee('تم تسليم الطلب');
+        $this->get(route('vendor.dashboard.notifications.visit', $deliveredNotice->id))->assertRedirect(route('vendor.dashboard.orders.details', $vendorOrder));
+        $this->assertNotNull($deliveredNotice->fresh()->read_at);
+
+        AccountSessionIsolation::keepOnly('admin');
+        $this->actingAs($admin, 'admin')->get(route('dashboard.vendor-orders.show', $vendorOrder))->assertOk()->assertSee($driver->name);
+        $this->get(route('dashboard.delivery-notifications.visit', $assignedNotice->id))->assertRedirect(route('dashboard.vendor-orders.show', $vendorOrder));
+        $this->assertNotNull($assignedNotice->fresh()->read_at);
 
         $this->assertSame(['completed', 'completed'], [$vendorOrder->fresh()->status, $order->fresh()->status]);
         $this->assertSame(['delivery_assigned', 'delivery_accepted', 'out_for_delivery', 'delivered', 'completed'], OrderStatusHistory::orderBy('id')->pluck('status')->all());

@@ -277,6 +277,39 @@ class DeliveryDriverDashboardTest extends TestCase
         $this->assertLocation($other, $nablus->id, $nablusCity->id);
     }
 
+    public function test_dashboard_filters_driver_tasks_and_keeps_declined_separate_from_cancelled_and_failed(): void
+    {
+        $driver = $this->approvedDriver();
+        $other = $this->approvedDriver();
+        $new = $this->assignmentFor($driver);
+        $active = $this->assignmentFor($driver, 'out_for_delivery', 'out_for_delivery');
+        $completed = $this->assignmentFor($driver, 'delivered', 'completed');
+        $rejected = $this->assignmentFor($driver, 'cancelled', 'ready_for_delivery');
+        $rejected->update(['declined_at' => now(), 'decline_code' => 'other', 'decline_note' => 'غير متاح']);
+        $cancelled = $this->assignmentFor($driver, 'cancelled', 'cancelled');
+        $failed = $this->assignmentFor($driver, 'failed', 'out_for_delivery');
+        $foreign = $this->assignmentFor($other, 'delivered', 'completed');
+
+        $this->actingAs($driver, 'delivery_driver');
+        foreach (['new' => $new, 'active' => $active, 'completed' => $completed, 'rejected' => $rejected, 'failed' => $failed] as $filter => $expected) {
+            $response = $this->get(route('delivery-driver.dashboard', ['filter' => $filter]))->assertOk()
+                ->assertSee('data-assignment-card="'.$expected->id.'"', false)
+                ->assertDontSee('data-assignment-card="'.$foreign->id.'"', false)
+                ->assertDontSee('data-assignment-card="'.$cancelled->id.'"', false)
+                ->assertViewHas('filter', $filter)
+                ->assertViewHas('counts', fn ($counts) => $counts === ['all' => 6, 'new' => 1, 'active' => 1, 'completed' => 1, 'rejected' => 1, 'failed' => 1]);
+            foreach ([$new, $active, $completed, $rejected, $failed] as $assignment) {
+                if ($assignment->id !== $expected->id) {
+                    $response->assertDontSee('data-assignment-card="'.$assignment->id.'"', false);
+                }
+            }
+        }
+
+        $this->get(route('delivery-driver.dashboard', ['filter' => 'invalid']))->assertOk()->assertViewHas('filter', 'all');
+        $rejected->delete();
+        $this->get(route('delivery-driver.dashboard', ['filter' => 'rejected']))->assertOk()->assertSee('لا توجد طلبات في هذا القسم حالياً.');
+    }
+
     private function approvedDriver(array $profile = []): DeliveryDriver
     {
         $driver = DeliveryDriver::factory()->create();
