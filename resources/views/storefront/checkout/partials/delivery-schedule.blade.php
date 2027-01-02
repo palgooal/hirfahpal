@@ -1,23 +1,6 @@
-{{--
-  FE-DEL-01: the parent order's requested delivery schedule — one date and one preferred time slot (morning, afternoon,
-  evening) that every vendor sub-order inherits; each vendor still delivers independently.
-
-  Modes ($scheduleMode, decided in storefront/checkout/index.blade.php):
-  - live:    the backend passes $deliveryScheduling; the fields carry their names and are submitted with the order
-             (requested_delivery_date = Y-m-d, delivery_time_slot = morning|afternoon|evening).
-  - preview: local environment only, no backend data yet; the fields have NO name (nothing is submitted), the dates come
-             from resources/js/storefront-delivery-schedule-mock.js, and the section is labelled as a preview.
-  The section is not rendered at all in any other case, so the operational checkout is unchanged.
---}}
+{{-- The selected delivery date applies to each vendor order. --}}
 @php
   $scheduleLive = $scheduleMode === 'live';
-  $scheduleSlots = [
-      'morning' => ['label' => 'صباحاً', 'hint' => 'الفترة الصباحية', 'icon' => 'sunrise'],
-      'afternoon' => ['label' => 'بعد الظهر', 'hint' => 'فترة الظهيرة', 'icon' => 'sun'],
-      'evening' => ['label' => 'مساءً', 'hint' => 'الفترة المسائية', 'icon' => 'sunset'],
-  ];
-  $slotRanges = collect($deliveryScheduling['slots'] ?? [])->pluck('range', 'key');
-  $selectedSlot = $scheduleLive ? old('delivery_time_slot') : null;
 @endphp
 <section data-delivery-schedule data-schedule-config='@json($scheduleConfig)'
   class="rounded-[20px] border border-line bg-surface p-5 shadow-card transition-colors sm:p-6" aria-labelledby="deliveryScheduleTitle">
@@ -50,7 +33,7 @@
     @endif
   </p>
 
-  <div class="mt-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(220px,250px)] md:items-start">
+  <div class="mt-5 grid gap-5">
     {{-- Calendar: the month grid is drawn by resources/js/storefront-delivery-schedule.js; the skeleton below is its
          loading state until the schedule data is ready. --}}
     <div class="@container min-w-0 rounded-[16px] border border-line bg-canvas p-3 sm:p-4" data-schedule-calendar>
@@ -90,26 +73,7 @@
       <input type="hidden" data-schedule-date @if ($scheduleLive) name="requested_delivery_date" value="{{ old('requested_delivery_date') }}" @endif>
     </div>
 
-    <fieldset class="min-w-0" data-schedule-slots @if ($scheduleLive) @error('delivery_time_slot') aria-invalid="true" @enderror @endif>
-      <legend class="mb-3 text-sm font-bold leading-6 text-ink">الفترة المفضلة</legend>
-      <div class="grid gap-3 sm:grid-cols-3 md:grid-cols-1">
-        @foreach ($scheduleSlots as $slotKey => $slot)
-          <label class="group relative flex cursor-pointer items-center gap-3 rounded-[16px] border border-line bg-surface p-3 text-start transition-colors hover:border-olive/50 has-[:checked]:border-olive has-[:checked]:bg-olive/5 has-[:checked]:shadow-card has-[:disabled]:cursor-not-allowed has-[:disabled]:border-dashed has-[:disabled]:bg-canvas has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-olive/40"
-            data-slot-option="{{ $slotKey }}">
-            <input type="radio" class="sr-only" value="{{ $slotKey }}" data-schedule-slot @if ($scheduleLive) name="delivery_time_slot" @else name="delivery_time_slot_preview" form="deliverySchedulePreviewForm" @endif
-              @checked($selectedSlot === $slotKey)>
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-copper/10 text-copper group-has-[:checked]:bg-olive group-has-[:checked]:text-surface">
-              <i data-lucide="{{ $slot['icon'] }}" class="h-5 w-5"></i>
-            </span>
-            <span class="min-w-0">
-              <strong class="block text-sm font-bold leading-6 text-ink">{{ $slot['label'] }}</strong>
-              <span class="block text-xs leading-5 text-muted" data-slot-hint>@if ($slotRanges->get($slotKey))<bdi>{{ $slotRanges->get($slotKey) }}</bdi>@else{{ $slot['hint'] }}@endif</span>
-            </span>
-            <span data-slot-unavailable hidden class="ms-auto shrink-0 rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] font-bold text-muted">غير متاحة</span>
-          </label>
-        @endforeach
-      </div>
-    </fieldset>
+
   </div>
 
   <div class="mt-5 flex items-start gap-3 rounded-[16px] border border-line bg-canvas p-4 text-start" data-schedule-summary-box>
@@ -120,7 +84,7 @@
     </div>
   </div>
 
-  @php($scheduleServerError = $scheduleLive ? ($errors->first('requested_delivery_date') ?: $errors->first('delivery_time_slot')) : null)
+  @php($scheduleServerError = $scheduleLive ? $errors->first('requested_delivery_date') : null)
   <p id="deliveryScheduleError" data-schedule-error role="alert"
     class="mt-4 {{ $scheduleServerError ? '' : 'hidden' }} rounded-[14px] border border-[#A13D2B]/30 bg-[#A13D2B]/10 px-4 py-3 text-start text-sm font-semibold leading-6 text-[#A13D2B]">{{ $scheduleServerError }}</p>
 </section>

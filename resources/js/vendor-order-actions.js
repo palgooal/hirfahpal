@@ -123,7 +123,7 @@ export const outcomeMessage = (texts, action, outcome) => (outcome === 'conflict
  * The actions of one list. reload({ orderId }) reloads the list and then puts focus on that order's first action, or
  * on the list heading when the order is no longer shown (the list does that; see vendor-resource-list.js).
  */
-export function createOrderActions({ root, endpoint, csrfToken, fetchImpl, reload }) {
+export function createOrderActions({ root, endpoint, csrfToken, fetchImpl, reload, onReady }) {
     const texts = actionTexts(root.dataset.orderActionTexts);
     const gate = createActionGate();
     const success = root.querySelector('[data-order-success]');
@@ -204,6 +204,10 @@ export function createOrderActions({ root, endpoint, csrfToken, fetchImpl, reloa
 
     const finish = (action, item, outcome, { opener, dialog: shown }) => {
         const number = item.number;
+        if (action === 'ready' && outcome === 'success' && onReady) {
+            onReady(item);
+            return;
+        }
         // A dialog the browser closed meanwhile (a repeated Escape) is not used: the page regions say the outcome.
         const dialog = shown?.dialog.open ? shown : null;
         if (outcome === 'success' || outcome === 'conflict') {

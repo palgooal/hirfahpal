@@ -1,42 +1,19 @@
-/**
- * FE-DEL-01: the checkout's requested delivery schedule — one date and one preferred time slot for the parent order,
- * inherited by every vendor sub-order. Draws the month calendar, the slot availability and the summaries
- * ([data-selected-schedule], [data-vendor-schedule]); storefront-checkout.js asks it to validate before confirming.
- *
- * The configuration is the section's data-schedule-config (storefront/checkout/index.blade.php):
- *   mode 'live'    — backend data; the fields are named and submitted, and `required` is enforced on confirm.
- *   mode 'preview' — local environment only: the dates come from the temporary mock module (loaded on demand, never in
- *                    live mode), nothing is submitted and nothing blocks the order.
- *
- * Dates are local calendar days as 'YYYY-MM-DD' strings; the backend remains the authority for every date.
- */
-
-export const SLOT_KEYS = ['morning', 'afternoon', 'evening'];
+/** The checkout delivery calendar and its date summary. */
 
 const COPY = {
     ar: {
         none: 'لم يتم الاختيار بعد',
-        pickSlot: 'اختر الفترة المفضلة',
-        pickDate: 'اختر يوم التوصيل',
         inherit: 'يتبع موعد الطلب',
-        error: 'اختر يوم التوصيل والفترة المفضلة قبل تأكيد الطلب.',
         errorDate: 'اختر يوم التوصيل قبل تأكيد الطلب.',
-        errorSlot: 'اختر الفترة المفضلة للتوصيل قبل تأكيد الطلب.',
         unavailable: 'غير متاح',
         selected: 'مختار',
-        slots: { morning: 'صباحاً', afternoon: 'بعد الظهر', evening: 'مساءً' },
     },
     en: {
         none: 'Not selected yet',
-        pickSlot: 'Choose a preferred time slot',
-        pickDate: 'Choose a delivery day',
         inherit: 'Follows the order schedule',
-        error: 'Choose a delivery day and a preferred time slot before confirming the order.',
         errorDate: 'Choose a delivery day before confirming the order.',
-        errorSlot: 'Choose a preferred time slot before confirming the order.',
         unavailable: 'Unavailable',
         selected: 'Selected',
-        slots: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
     },
 };
 
@@ -87,7 +64,6 @@ export function initDeliverySchedule(section) {
         empty: section.querySelector('[data-schedule-empty]'),
         legend: section.querySelector('[data-calendar-legend]'),
         dateInput: section.querySelector('[data-schedule-date]'),
-        slots: Array.from(section.querySelectorAll('[data-schedule-slot]')),
         error: section.querySelector('[data-schedule-error]'),
     };
 
@@ -96,7 +72,6 @@ export function initDeliverySchedule(section) {
         earliest: null,
         latest: null,
         unavailable: new Set(),
-        slotAvailable: Object.fromEntries(SLOT_KEYS.map((key) => [key, true])),
         required: Boolean(config.required),
         month: null,
         focusIso: null,
@@ -107,21 +82,14 @@ export function initDeliverySchedule(section) {
     const isSelectable = (iso) => Boolean(state.earliest && state.latest)
         && iso >= toIso(state.earliest) && iso <= toIso(state.latest) && !state.unavailable.has(iso);
 
-    const selectedSlot = () => el.slots.find((input) => input.checked && !input.disabled)?.value || '';
-
     function summaryText() {
-        const slot = selectedSlot();
-        const date = state.date ? longDate.format(fromIso(state.date)) : '';
-        if (date && slot) return `${date} — ${copy.slots[slot]}`;
-        if (date) return `${date} — ${copy.pickSlot}`;
-        if (slot) return `${copy.slots[slot]} — ${copy.pickDate}`;
-        return copy.none;
+        return state.date ? longDate.format(fromIso(state.date)) : copy.none;
     }
 
     function renderSummaries() {
         const text = summaryText();
         document.querySelectorAll('[data-selected-schedule]').forEach((node) => { node.textContent = text; });
-        const complete = Boolean(state.date && selectedSlot());
+        const complete = Boolean(state.date);
         document.querySelectorAll('[data-vendor-schedule]').forEach((node) => { node.textContent = complete ? text : copy.inherit; });
         if (el.dateInput) el.dateInput.value = state.date || '';
         state.listeners.forEach((listener) => listener(api.getSelection()));
@@ -206,16 +174,6 @@ export function initDeliverySchedule(section) {
         renderCalendar();
     }
 
-    function renderSlots() {
-        el.slots.forEach((input) => {
-            const available = state.slotAvailable[input.value] !== false;
-            input.disabled = !available;
-            if (!available) input.checked = false;
-            const option = input.closest('[data-slot-option]');
-            option?.querySelector('[data-slot-unavailable]')?.toggleAttribute('hidden', available);
-        });
-    }
-
     function clearError() {
         el.error.classList.add('hidden');
         el.error.textContent = '';
@@ -243,12 +201,6 @@ export function initDeliverySchedule(section) {
         el.legend.classList.toggle('hidden', empty);
         el.nav.classList.toggle('hidden', empty);
         el.weekdays.classList.toggle('hidden', empty);
-        el.slots.forEach((input) => {
-            if (empty) {
-                input.checked = false;
-                input.disabled = true;
-            }
-        });
     }
 
     /** Apply schedule data (from the backend in live mode, from the mock in preview) and draw it. */
@@ -257,11 +209,9 @@ export function initDeliverySchedule(section) {
         state.latest = fromIso(data.latestDate);
         state.unavailable = new Set(data.unavailableDates || []);
         state.required = Boolean(data.required);
-        (data.slots || []).forEach((slot) => { if (SLOT_KEYS.includes(slot.key)) state.slotAvailable[slot.key] = slot.available !== false; });
         state.ready = true;
 
         renderWeekdays();
-        renderSlots();
         setLoading(false);
 
         if (!state.earliest || !state.latest || state.latest < state.earliest) {
@@ -334,21 +284,16 @@ export function initDeliverySchedule(section) {
     el.prev.addEventListener('click', () => setMonth(new Date(state.month.getFullYear(), state.month.getMonth() - 1, 1, 12)));
     el.next.addEventListener('click', () => setMonth(new Date(state.month.getFullYear(), state.month.getMonth() + 1, 1, 12)));
 
-    el.slots.forEach((input) => input.addEventListener('change', () => {
-        clearError();
-        renderSummaries();
-    }));
-
     const api = {
         mode: config.mode,
-        getSelection: () => ({ date: state.date, slot: selectedSlot() || null }),
-        isComplete: () => Boolean(state.date && selectedSlot()),
+        getSelection: () => ({ date: state.date, slot: null }),
+        isComplete: () => Boolean(state.date),
         summaryText,
         onChange(listener) { state.listeners.push(listener); },
         /** True when the order may be confirmed. Only live mode with `required` ever blocks. */
         validate() {
             if (!state.required || api.isComplete()) return true;
-            const message = !state.date && !selectedSlot() ? copy.error : (!state.date ? copy.errorDate : copy.errorSlot);
+            const message = copy.errorDate;
             showError(message);
             section.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
             return false;

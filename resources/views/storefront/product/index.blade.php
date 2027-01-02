@@ -94,6 +94,7 @@
         </div>
         <p class="mt-6 text-sm leading-7 text-ink sm:text-[15px]">{{ $product->description ?: $product->short_description }}</p>
         @if (filled($product->craft_tags))<div class="mt-4 flex flex-wrap gap-2">@foreach ($product->craft_tags as $tag)<span class="rounded-full border border-copper/30 bg-copper/10 px-3 py-1 text-xs font-semibold text-copper">{{ $tag }}</span>@endforeach</div>@endif
+        @if ($product->availableStockQuantity() > 0)
         <div class="mt-6 grid grid-cols-[auto_1fr] items-center gap-3 text-xs sm:flex sm:flex-wrap sm:gap-4"><strong>الكمية المطلوبة:</strong>
           <div class="flex h-[42px] items-center overflow-hidden rounded-xl border border-line bg-surface shadow-sm" data-max-quantity="{{ $product->availableStockQuantity() }}">
             <button type="button" id="quantityIncrease" @disabled($selectedQuantity >= $product->availableStockQuantity()) class="flex h-10 w-10 cursor-pointer items-center justify-center transition-colors hover:bg-canvas active:bg-sage/40"
@@ -103,10 +104,15 @@
                 class="h-4 w-4"></i></button>
           </div><span class="col-span-2 text-muted sm:col-auto">الحد الأقصى للطلب: {{ $product->availableStockQuantity() }} قطع</span>
         </div>
+        @else
+        <p class="mt-6 rounded-2xl border border-copper/30 bg-copper/10 px-4 py-3 text-sm font-semibold leading-6 text-copper" data-product-out-of-stock>
+          عذراً، نفدت كمية هذا المنتج من المخزون حالياً. يرجى العودة لاحقاً للتحقق من توفره.
+        </p>
+        @endif
 @if ($preview)
         <div class="mt-4 flex gap-3"><button type="button" disabled aria-disabled="true" data-preview-purchase
             class="flex h-12 flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-2xl border border-line bg-canvas font-bold text-muted"><i data-lucide="lock" class="h-4 w-4"></i>{{ t('vendor.Preview_Purchase_Disabled', 'Purchasing is not available in the preview') }}</button></div>
-@else
+@elseif ($product->availableStockQuantity() > 0)
         <div class="mt-4 flex gap-3"><button form="main-cart-{{ $product->id }}" type="submit"
             class="add-cart flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-sage font-bold shadow-md transition-[background-color,transform,box-shadow] hover:bg-[#a7af82] hover:shadow-lg active:scale-[0.99]"
             data-price="{{ number_format($product->sellingPrice(), 2, '.', '') }}"><i data-lucide="shopping-bag" class="h-4 w-4"></i>أضف إلى السلة</button><form hidden id="main-cart-{{ $product->id }}" method="POST" action="{{ route('customer.cart.items.store') }}">@csrf<input type="hidden" name="product_id" value="{{ $product->id }}"><input class="product-cart-quantity" type="hidden" name="quantity" value="{{ $selectedQuantity }}"><input type="hidden" name="replace_quantity" value="1"></form>@if ($productInCart ?? false)<a href="{{ route('cart') }}"

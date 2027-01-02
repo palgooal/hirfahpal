@@ -69,6 +69,23 @@ class DeliveryDriverDashboardTest extends TestCase
         $this->assertSame('accepted', $assignment->fresh()->status);
     }
 
+    public function test_new_task_banner_only_shows_the_drivers_current_pending_assignments(): void
+    {
+        $driver = $this->approvedDriver();
+        $pending = $this->assignmentFor($driver);
+        $this->assignmentFor($driver, 'delivered', 'delivered');
+        $this->assignmentFor($this->approvedDriver());
+
+        $this->actingAs($driver, 'delivery_driver')->get(route('delivery-driver.dashboard'))
+            ->assertOk()
+            ->assertViewHas('newTasks', fn ($tasks) => $tasks->modelKeys() === [$pending->id]);
+
+        $pending->update(['status' => 'cancelled']);
+        $this->get(route('delivery-driver.dashboard'))
+            ->assertOk()
+            ->assertViewHas('newTasks', fn ($tasks) => $tasks->isEmpty());
+    }
+
     public function test_driver_can_update_own_profile_and_availability(): void
     {
         $driver = $this->approvedDriver();

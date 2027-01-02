@@ -167,7 +167,7 @@
                     </div>
                 </section>
 
-                    <section class="card" aria-labelledby="vendor-delivery-assignment-title" data-driver-assignment @if ($details['status'] !== 'ready_for_delivery') hidden @endif>
+                    <section class="card" id="driver-assignment" aria-labelledby="vendor-delivery-assignment-title" data-driver-assignment @if ($details['status'] !== 'ready_for_delivery') hidden @endif>
                         <div class="card-body">
                             <h2 class="vendor-order-details-subtitle" id="vendor-delivery-assignment-title">تعيين مندوب توصيل</h2>
                             <form method="POST" action="{{ route('vendor.dashboard.orders.assign-driver', $details['id']) }}">

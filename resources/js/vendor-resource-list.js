@@ -374,7 +374,7 @@ function init() {
                 if (href) {
                     const link = document.createElement('a');
                     link.className = 'btn btn-sm btn-light-secondary';
-                    link.href = href;
+                    link.href = item.status === 'ready_for_delivery' ? `${href}#driver-assignment` : href;
                     link.dataset.orderDetailsLink = '';
                     link.textContent = texts.detailsLink.label;
                     const name = numberedLabel(texts.detailsLink.named, item.number);
@@ -509,6 +509,7 @@ function init() {
     const orderActions = isOrders ? createOrderActions({
         root, endpoint: root.dataset.endpoint, csrfToken, fetchImpl: (...args) => window.fetch(...args),
         reload: ({ orderId }) => { focusOrder = orderId; load(); },
+        onReady: (item) => { window.location.href = `${detailsUrl(root.dataset.detailsBase, item.id, filters, page, window.location.href)}#driver-assignment`; },
     }) : null;
     // ORD-01B: Apply (or Enter in the search field) and Clear filters start again from page 1 and keep the page address
     // in step (replaceState, no new history entry); the pager and Refresh keep the filters.

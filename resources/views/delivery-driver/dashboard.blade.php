@@ -30,12 +30,12 @@
         @if ($errors->any())
             <p class="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">{{ $errors->first() }}</p>
         @endif
-        @if ($newTaskNotifications->isNotEmpty())
+        @if ($newTasks->isNotEmpty())
             <section class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950" aria-label="مهام توصيل جديدة">
                 <strong>لديك مهام توصيل جديدة</strong>
                 <ul class="mt-2 list-disc pe-5 text-sm">
-                    @foreach ($newTaskNotifications as $notification)
-                        <li>مهمة جديدة للطلب <bdi>{{ $notification->data['vendor_order_number'] ?? '' }}</bdi></li>
+                    @foreach ($newTasks as $task)
+                        <li>مهمة جديدة للطلب <bdi>{{ $task->vendorOrder?->number ?? '' }}</bdi></li>
                     @endforeach
                 </ul>
             </section>

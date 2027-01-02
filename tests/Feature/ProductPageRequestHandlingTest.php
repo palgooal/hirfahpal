@@ -105,6 +105,21 @@ class ProductPageRequestHandlingTest extends TestCase
         $this->assertSame(0, CartItem::query()->count());
     }
 
+    public function test_product_page_explains_when_available_stock_is_exhausted(): void
+    {
+        $this->product('empty-jar', ['stock_quantity' => 0]);
+        $this->product('available-jar', ['stock_quantity' => 3]);
+
+        $this->get('/product?slug=empty-jar')->assertOk()
+            ->assertSee('عذراً، نفدت كمية هذا المنتج من المخزون حالياً. يرجى العودة لاحقاً للتحقق من توفره.')
+            ->assertDontSee('form="main-cart-', false)
+            ->assertDontSee('form="buy-now-', false);
+
+        $this->get('/product?slug=available-jar')->assertOk()
+            ->assertDontSee('data-product-out-of-stock', false)
+            ->assertSee('form="main-cart-', false);
+    }
+
     public function test_a_form_that_would_exceed_the_stock_with_the_cart_keeps_the_cart_unchanged(): void
     {
         $product = $this->product('clay-jar', ['stock_quantity' => 3]);

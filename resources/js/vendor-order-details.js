@@ -140,6 +140,7 @@ function init() {
     const orderActions = createOrderActions({
         root, endpoint: root.dataset.actionEndpoint, csrfToken, fetchImpl: (...args) => window.fetch(...args),
         reload: () => load({ focus: true }),
+        onReady: () => { window.location.hash = 'driver-assignment'; window.location.reload(); },
     });
 
     const render = () => {

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\DeliveryDriverDashboard;
 
 use App\Http\Controllers\Controller;
 use App\Models\DeliveryAssignment;
-use App\Notifications\DeliveryTaskAssigned;
 use App\Support\Orders\DeliveryDriverAssignmentCard;
 use App\Support\Orders\DriverCash;
 use Illuminate\Http\Request;
@@ -59,9 +58,12 @@ class DashboardController extends Controller
             'filter' => $filter,
             // E2-MVP batch 05: the driver's own cash custody.
             'cashBalance' => DriverCash::format(DriverCash::summary($driver->id)['balance']),
-            'newTaskNotifications' => $driver->unreadNotifications()
-                ->where('type', DeliveryTaskAssigned::class)
+            'newTasks' => DeliveryAssignment::query()
+                ->where('delivery_driver_id', $driver->id)
+                ->where('status', 'assigned')
+                ->with('vendorOrder:id,number')
                 ->latest()
+                ->latest('id')
                 ->limit(5)
                 ->get(),
         ]);

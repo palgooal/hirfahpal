@@ -48,10 +48,9 @@ class CheckoutController extends Controller
             'delivery_fees' => ['array'],
             'delivery_fees.*' => ['numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
-            // Browser checkout must explicitly book a slot. JSON clients from before scheduling existed keep working;
-            // they are assigned the first legal date and morning slot below.
+            // Browser checkout requires a delivery date. Older JSON clients may omit it.
             'requested_delivery_date' => [$request->expectsJson() ? 'nullable' : 'required', 'date_format:Y-m-d'],
-            'delivery_time_slot' => [$request->expectsJson() ? 'nullable' : 'required', 'in:morning,afternoon,evening'],
+            'delivery_time_slot' => ['nullable', 'in:morning,afternoon,evening'],
             'recipient_name' => [$addressField, 'string', 'max:255'],
             'phone' => [$addressField, 'string', 'max:32'],
             'region_id' => ['nullable', 'integer', 'exists:regions,id'],
@@ -201,7 +200,7 @@ class CheckoutController extends Controller
                 'grand_total' => $subtotal + $deliveryTotal,
                 'notes' => $data['notes'] ?? null,
                 'requested_delivery_date' => $requestedDeliveryDate->toDateString(),
-                'delivery_time_slot' => $data['delivery_time_slot'] ?? 'morning',
+                'delivery_time_slot' => $data['delivery_time_slot'] ?? null,
                 ...$deliveryColumns,
             ]);
 

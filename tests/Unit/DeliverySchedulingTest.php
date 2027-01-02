@@ -26,4 +26,19 @@ class DeliverySchedulingTest extends TestCase
 
         $this->assertSame('2026-12-25', $minimum->toDateString());
     }
+
+    public function test_the_calendar_blocks_the_preparation_and_delivery_buffer(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-22'));
+
+        try {
+            $product = new Product(['preparation_days' => 2]);
+            $schedule = DeliveryScheduling::forProducts(new Collection([$product]));
+
+            $this->assertSame('2026-12-25', $schedule['earliest_date']);
+            $this->assertSame(['2026-12-22', '2026-12-23', '2026-12-24'], $schedule['unavailable_dates']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
 }
