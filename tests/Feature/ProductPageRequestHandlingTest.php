@@ -96,7 +96,10 @@ class ProductPageRequestHandlingTest extends TestCase
         $draft = $this->product('draft-jar', ['status' => 'draft']);
 
         $this->from($this->url($empty))->post(route('customer.cart.items.store'), ['product_id' => $empty->id, 'quantity' => 1])
-            ->assertRedirect($this->url($empty))->assertSessionHasErrors(['cart' => 'هذا المنتج غير متوفر حالياً.']);
+            ->assertRedirect($this->url($empty))->assertSessionHasErrors(['cart' => 'عذراً، نفد مخزون هذا المنتج.']);
+        $this->get($this->url($empty))->assertSee('عذراً، نفد مخزون هذا المنتج.')->assertSee('role="alert"', false);
+        $this->from($this->url($empty))->post(route('customer.cart.items.store'), ['product_id' => $empty->id, 'quantity' => 1, 'checkout' => 1])
+            ->assertRedirect($this->url($empty))->assertSessionHasErrors(['cart' => 'عذراً، نفد مخزون هذا المنتج.']);
         $this->from('/browse')->post(route('customer.cart.items.store'), ['product_id' => $draft->id, 'quantity' => 1])
             ->assertRedirect('/browse')->assertSessionHasErrors(['cart' => 'هذا المنتج غير متاح للشراء حالياً.']);
         $this->assertSame(0, CartItem::query()->count());

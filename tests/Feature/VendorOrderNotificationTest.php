@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\City;
@@ -11,7 +12,9 @@ use App\Models\Governorate;
 use App\Models\Product;
 use App\Models\Vendor;
 use App\Models\VendorOrder;
+use App\Notifications\OrderDeliveryScheduled;
 use App\Notifications\VendorOrderPlaced;
+use App\Support\Auth\AccountSessionIsolation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,6 +24,7 @@ class VendorOrderNotificationTest extends TestCase
 
     public function test_checkout_notifies_the_product_vendor_and_the_notification_opens_the_vendor_order(): void
     {
+        $admin = Admin::factory()->create(['super_admin' => true, 'status' => 'active']);
         $vendor = Vendor::factory()->approved()->create();
         $customer = Customer::factory()->create();
         $product = Product::query()->create([
@@ -49,6 +53,15 @@ class VendorOrderNotificationTest extends TestCase
             ->postJson(route('customer.checkout.store'), ['customer_address_id' => $address->id, 'payment_method' => 'cod'])
             ->assertCreated();
 
+        $adminNotice = $admin->notifications()->where('type', OrderDeliveryScheduled::class)->sole();
+        AccountSessionIsolation::keepOnly('admin');
+        $this->actingAs($admin, 'admin')->get(route('dashboard.orders.index'))
+            ->assertOk()->assertSee($adminNotice->data['order_number'])
+            ->assertSee(route('dashboard.delivery-notifications.visit', $adminNotice->id));
+        $this->get(route('dashboard.delivery-notifications.visit', $adminNotice->id))
+            ->assertRedirect(route('dashboard.orders.show', $adminNotice->data['order_id']));
+        $this->assertNotNull($adminNotice->fresh()->read_at);
+
         $vendorOrder = VendorOrder::sole();
         $notification = $vendor->fresh()->notifications()->sole();
 
@@ -57,6 +70,7 @@ class VendorOrderNotificationTest extends TestCase
         $this->assertSame('Handmade Mug', $notification->data['product_name']);
         $this->assertSame(2, $notification->data['item_count']);
 
+        AccountSessionIsolation::keepOnly('vendor');
         $this->actingAs($vendor, 'vendor')
             ->get(route('vendor.dashboard.notifications.visit', $notification->id))
             ->assertRedirect(route('vendor.dashboard.orders.details', $vendorOrder));

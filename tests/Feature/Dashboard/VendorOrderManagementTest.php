@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Vendor;
 use App\Models\VendorOrder;
+use App\Notifications\VendorOrderPlaced;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -58,6 +59,9 @@ class VendorOrderManagementTest extends TestCase
             ->where('vendor_id', $vendor->id)
             ->firstOrFail();
 
+        $notice = $vendor->notifications()->where('type', VendorOrderPlaced::class)->sole();
+        $this->assertSame($vendorOrder->id, $notice->data['vendor_order_id']);
+        $this->assertSame($vendorOrder->number, $notice->data['order_number']);
         $this->assertStringStartsWith('VO-', $vendorOrder->number);
         $this->assertSame('pending', $vendorOrder->status);
         $this->assertSame('100.00', $vendorOrder->subtotal);

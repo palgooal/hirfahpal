@@ -5,7 +5,9 @@
         ->latest()
         ->take(8)
         ->get();
-    $unreadVendorOrderNotifications = $vendorOrderNotifications->whereNull('read_at')->count();
+    $unreadVendorOrderNotifications = auth('vendor')->user()->unreadNotifications()
+        ->whereIn('type', [\App\Notifications\VendorOrderPlaced::class, \App\Notifications\DeliveryOrderUpdate::class])
+        ->count();
 @endphp
 
 <header class="pc-header">
@@ -70,7 +72,7 @@
                         <div @class(['vendor-notification', 'is-unread' => is_null($notification->read_at)])>
                             <a class="vendor-notification-link" href="{{ route('vendor.dashboard.notifications.visit', $notification->id) }}">
                                 <i class="ph-duotone ph-shopping-bag" aria-hidden="true"></i>
-                                <span>{{ $vendorOrderMessage }}</span>
+                                <span>{{ $vendorOrderMessage }}@if ($notification->type === \App\Notifications\VendorOrderPlaced::class && ! empty($notification->data['order_number'])) <bdi>({{ $notification->data['order_number'] }})</bdi>@endif</span>
                             </a>
                             <form method="POST" action="{{ route('vendor.dashboard.notifications.destroy', $notification->id) }}">
                                 @csrf

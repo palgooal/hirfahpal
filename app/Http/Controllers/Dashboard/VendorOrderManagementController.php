@@ -11,6 +11,7 @@ use App\Models\OrderStatusHistory;
 use App\Models\Vendor;
 use App\Models\VendorOrder;
 use App\Notifications\DeliveryTaskAssigned;
+use App\Notifications\VendorOrderPlaced;
 use App\Support\Inventory\StockReservationLifecycle;
 use App\Support\Orders\DeliveryReasons;
 use App\Support\Orders\DriverCash;
@@ -152,6 +153,9 @@ class VendorOrderManagementController extends Controller
                 'vendor_response_due_at' => $data['vendor_response_due_at'] ?? null,
             ]);
         });
+
+        $vendorOrder->load(['vendor', 'items', 'order']);
+        $vendorOrder->vendor?->notify(new VendorOrderPlaced($vendorOrder));
 
         return redirect()
             ->route('dashboard.vendor-orders.show', $vendorOrder)

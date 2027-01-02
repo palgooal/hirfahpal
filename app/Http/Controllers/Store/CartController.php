@@ -54,7 +54,7 @@ class CartController extends Controller
         $available = $product->availableStockQuantity();
         if ($available < $data['quantity'] && ! $request->expectsJson()) {
             return $this->refuseForm($request, $available < 1
-                ? 'هذا المنتج غير متوفر حالياً.'
+                ? 'عذراً، نفد مخزون هذا المنتج.'
                 : 'الكمية المطلوبة غير متوفرة. المتوفر حالياً: '.$available.'.');
         }
         abort_if($available < $data['quantity'], 422, 'Requested quantity is not available.');

@@ -9,9 +9,11 @@
         : t('dashboard.Header_Role_Admin', 'Admin');
     $canReviewVendors = $admin?->isSuperAdmin() || $admin?->hasAbility('vendors.view');
     $canViewDeliveryNotifications = $admin?->isSuperAdmin() || $admin?->hasAbility('vendor-orders.view');
+    $canViewOrderNotifications = $admin?->isSuperAdmin() || $admin?->hasAbility('orders.view');
     $notificationTypes = array_filter([
         $canReviewVendors ? \App\Notifications\VendorRegistrationReceived::class : null,
         $canViewDeliveryNotifications ? \App\Notifications\DeliveryOrderUpdate::class : null,
+        $canViewOrderNotifications ? \App\Notifications\OrderDeliveryScheduled::class : null,
     ]);
     $vendorRegistrationNotifications = count($notificationTypes)
         ? $admin->notifications()
@@ -20,7 +22,9 @@
             ->take(8)
             ->get()
         : collect();
-    $unreadVendorRegistrationNotifications = $vendorRegistrationNotifications->whereNull('read_at')->count();
+    $unreadVendorRegistrationNotifications = count($notificationTypes)
+        ? $admin->unreadNotifications()->whereIn('type', $notificationTypes)->count()
+        : 0;
 
     // SITE-AVAILABILITY Phase 3C (DEC-SA-06, §7.4): the effective site state for every signed-in admin. One memoized
     // read through SiteAvailability (no query with a forced state; it resolves to open, logged, without the migration
@@ -100,7 +104,7 @@
 
             <x-lang.language-switcher-dashboard />
 
-            @if ($canReviewVendors || $canViewDeliveryNotifications)
+            @if ($canReviewVendors || $canViewDeliveryNotifications || $canViewOrderNotifications)
                 <li class="dropdown pc-h-item admin-notifications" data-admin-dropdown>
                     <button type="button" class="pc-head-link dropdown-toggle arrow-none admin-notifications-trigger" data-admin-dropdown-toggle
                         aria-haspopup="true" aria-expanded="false" aria-controls="admin-vendor-notifications-menu"
@@ -115,7 +119,10 @@
                         @forelse ($vendorRegistrationNotifications as $notification)
                             @php
                                 $isDeliveryNotification = $notification->type === \App\Notifications\DeliveryOrderUpdate::class;
-                                $vendorRegistrationMessage = $isDeliveryNotification
+                                $isOrderNotification = $notification->type === \App\Notifications\OrderDeliveryScheduled::class;
+                                $vendorRegistrationMessage = $isOrderNotification
+                                    ? str_replace(':number', (string) ($notification->data['order_number'] ?? ''), t('dashboard.New_Order_Notification', 'طلب جديد: :number'))
+                                    : ($isDeliveryNotification
                                     ? (($notification->data['event'] ?? '') === 'assigned'
                                         ? strtr(t('dashboard.Delivery_Assigned_Notification', 'الفيندور :vendor اختار المندوب :driver لتوصيل الطلب :number'), [':vendor' => $notification->data['vendor_name'] ?? '', ':driver' => $notification->data['driver_name'] ?? '', ':number' => $notification->data['vendor_order_number'] ?? ''])
                                         : str_replace(':number', $notification->data['vendor_order_number'] ?? '', t('dashboard.Delivery_Completed_Notification', 'تم تسليم الطلب :number بنجاح')))
@@ -123,14 +130,14 @@
                                     ':name',
                                     (string) ($notification->data['vendor_name'] ?? ''),
                                     t('dashboard.Vendor_Registration_Received', 'New vendor registration: :name')
-                                );
+                                ));
                             @endphp
                             <div @class(['admin-notification', 'is-unread' => is_null($notification->read_at)])>
-                                <a class="admin-notification-link" href="{{ route($isDeliveryNotification ? 'dashboard.delivery-notifications.visit' : 'dashboard.vendor-registration-notifications.visit', $notification->id) }}">
+                                <a class="admin-notification-link" href="{{ route(($isDeliveryNotification || $isOrderNotification) ? 'dashboard.delivery-notifications.visit' : 'dashboard.vendor-registration-notifications.visit', $notification->id) }}">
                                     <i class="ph-duotone ph-storefront" aria-hidden="true"></i>
                                     <span>{{ $vendorRegistrationMessage }}</span>
                                 </a>
-                                <form method="POST" action="{{ route($isDeliveryNotification ? 'dashboard.delivery-notifications.destroy' : 'dashboard.vendor-registration-notifications.destroy', $notification->id) }}">
+                                <form method="POST" action="{{ route(($isDeliveryNotification || $isOrderNotification) ? 'dashboard.delivery-notifications.destroy' : 'dashboard.vendor-registration-notifications.destroy', $notification->id) }}">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="admin-notification-dismiss" aria-label="{{ t('dashboard.Dismiss_Notification', 'Dismiss notification') }}">
